@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://localllm.guide/data/reports.schema.json",
+  "title": "localllm.guide community benchmark reports",
+  "type": "array",
+  "items": { "$ref": "#/$defs/report" },
+  "$defs": {
+    "report": {
+      "type": "object",
+      "required": ["machine", "model", "task", "harness", "metrics", "source"],
+      "additionalProperties": true,
+      "properties": {
+        "machine": {
+          "type": "object",
+          "required": ["ram_gb"],
+          "properties": {
+            "label": { "type": ["string", "null"], "description": "Human label, e.g. 'Apple M4 / 16GB'" },
+            "chip": { "type": ["string", "null"], "description": "Apple chip if unified memory, else null" },
+            "ram_gb": { "type": ["number", "null"], "description": "System RAM (unified) or system RAM for dGPU rigs" },
+            "gpu": { "type": ["string", "null"], "description": "GPU name, e.g. 'NVIDIA RTX 4090'" },
+            "os": { "type": ["string", "null"], "enum": ["macos", "windows", "linux", null] }
+          }
+        },
+        "runtime": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "description": "Ollama, llama.cpp, LM Studio, MLX, Jan, ..." },
+            "version": { "type": ["string", "null"] },
+            "settings": { "type": ["object", "null"] }
+          }
+        },
+        "model": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "type": "string", "description": "Model tag, e.g. 'qwen3:8b'" },
+            "quant": { "type": ["string", "null"], "description": "Q4_K_M, Q5_K_M, IQ4_XS, ..." },
+            "size_gb": { "type": ["number", "null"] }
+          }
+        },
+        "task": { "type": "string", "enum": ["coding", "data", "research", "general", "computer-use"] },
+        "harness": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "description": "Agent harness, e.g. 'Aider'" },
+            "version": { "type": ["string", "null"] }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "decode_tok_s": { "type": ["number", "null"], "minimum": 0, "description": "Generation speed (tokens/sec)" },
+            "prefill_tok_s": { "type": ["number", "null"], "minimum": 0 },
+            "success": { "type": ["integer", "null"], "minimum": 1, "maximum": 5, "description": "How well it did the task (1 failed - 5 nailed it)" },
+            "notes": { "type": ["string", "null"] }
+          }
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "by": { "type": ["string", "null"], "description": "Your handle" },
+            "x_url": { "type": ["string", "null"], "description": "Link to the original X/Twitter post, if any" },
+            "transcript_url": { "type": ["string", "null"] },
+            "date": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          }
+        },
+        "verified": { "type": "boolean", "description": "Maintainer-reviewed" },
+        "example": { "type": "boolean", "description": "Seed example, replaced as real reports arrive" }
+      }
+    }
+  }
+}

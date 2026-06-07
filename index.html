@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local LLM Guide — Private AI is easier than you think</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-deep: #f3f4f6;
+      --bg-base: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-raised: #f0f1f4;
+      --bg-hover: #e8eaef;
+      --border: rgba(0,0,0,0.08);
+      --border-hover: rgba(0,0,0,0.16);
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #9ca3af;
+      --cyan: #0891b2;
+      --cyan-dim: rgba(8,145,178,0.07);
+      --amber: #b45309;
+      --amber-dim: rgba(180,83,9,0.07);
+      --emerald: #047857;
+      --emerald-dim: rgba(4,120,87,0.07);
+      --red: #dc2626;
+      --red-dim: rgba(220,38,38,0.07);
+      --purple: #7c3aed;
+      --pink: #be185d;
+      --blue: #2563eb;
+      --teal: #0d9488;
+      --orange: #c2410c;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(8,145,178,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(8,145,178,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .bg-glow {
+      position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+      width: 800px; height: 600px; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse, rgba(8,145,178,0.06) 0%, transparent 70%);
+    }
+
+    main { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── Header ── */
+    header {
+      position: relative; z-index: 1; text-align: center;
+      padding: 80px 24px 48px; overflow: hidden;
+    }
+    header::before {
+      content: ''; position: absolute; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 600px 300px at 20% 50%, rgba(8,145,178,0.07), transparent),
+        radial-gradient(ellipse 500px 250px at 80% 40%, rgba(124,58,237,0.05), transparent),
+        radial-gradient(ellipse 400px 300px at 50% 80%, rgba(4,120,87,0.04), transparent);
+      animation: heroShift 12s ease-in-out infinite alternate;
+    }
+    @keyframes heroShift {
+      0% { transform: translateX(-20px) scale(1); }
+      50% { transform: translateX(20px) scale(1.05); }
+      100% { transform: translateX(-10px) scale(1.02); }
+    }
+    header .site-name {
+      font-family: var(--font-display); font-weight: 800; font-size: 1.3rem;
+      letter-spacing: -0.5px; color: var(--text-primary); margin-bottom: 20px;
+      display: inline-block;
+    }
+    header .site-name .dot { color: var(--cyan); }
+    header h1 {
+      font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 5vw, 3.6rem);
+      letter-spacing: -1px; line-height: 1.1; margin-bottom: 16px;
+      background: linear-gradient(135deg, #111827 0%, var(--cyan) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      color: var(--text-secondary); font-size: 1.1rem; max-width: 540px; margin: 0 auto;
+    }
+    .social-proof {
+      display: flex; align-items: center; justify-content: center; gap: 24px;
+      margin-top: 28px; font-size: 0.82rem; color: var(--text-muted); flex-wrap: wrap;
+    }
+    .proof-stat {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .proof-stat strong { color: var(--text-primary); font-weight: 700; }
+
+    /* ── Section titles ── */
+    .section-label {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 2.5px;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    /* ── Hardware Cards ── */
+    .hw-section { margin-bottom: 48px; }
+
+    .hw-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px; margin-bottom: 20px;
+    }
+    .hw-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; position: relative; overflow: hidden;
+      opacity: 0; animation: fadeUp 0.5s ease forwards;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .hw-card:nth-child(1) { animation-delay: 0.1s; }
+    .hw-card:nth-child(2) { animation-delay: 0.25s; }
+    .hw-card:nth-child(3) { animation-delay: 0.4s; }
+    .hw-card:nth-child(4) { animation-delay: 0.55s; }
+
+    .hw-card .hw-icon {
+      width: 36px; height: 36px; border-radius: 8px; display: flex;
+      align-items: center; justify-content: center; margin-bottom: 12px;
+      background: var(--cyan-dim); color: var(--cyan); font-size: 16px;
+    }
+    .hw-card .hw-label {
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;
+    }
+    .hw-card .hw-value {
+      font-family: var(--font-display); font-weight: 700; font-size: 1.15rem;
+      color: var(--text-primary); line-height: 1.3; word-break: break-word;
+    }
+    .hw-card .hw-detail {
+      font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;
+    }
+    .hw-card .hw-warn {
+      font-size: 0.75rem; color: var(--amber); margin-top: 6px;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    .scan-line {
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      animation: scanDown 1.2s ease-out forwards;
+      opacity: 0.7;
+    }
+    @keyframes scanDown { 0% { top: 0; opacity: 0.7; } 100% { top: 100%; opacity: 0; } }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── RAM Notice ── */
+    .ram-notice {
+      background: var(--amber-dim); border: 1px solid rgba(180,83,9,0.15);
+      border-radius: 10px; padding: 14px 20px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 12px; font-size: 0.88rem;
+      color: var(--amber); animation: fadeUp 0.5s ease 0.7s forwards; opacity: 0;
+    }
+
+    /* ── Manual Override ── */
+    .override-toggle {
+      font-family: var(--font-mono); font-size: 12px; color: var(--cyan);
+      background: none; border: 1px solid rgba(8,145,178,0.2);
+      padding: 8px 18px; border-radius: 8px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .override-toggle:hover { background: var(--cyan-dim); }
+
+    .override-panel {
+      display: none; background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px; margin-top: 16px;
+      animation: fadeUp 0.3s ease;
+    }
+    .override-panel.open { display: block; }
+
+    .override-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .field label {
+      display: block; font-family: var(--font-mono); font-size: 10px;
+      letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .field select, .field input {
+      width: 100%; background: var(--bg-raised); border: 1px solid var(--border);
+      color: var(--text-primary); font-family: var(--font-body); font-size: 0.9rem;
+      padding: 10px 14px; border-radius: 8px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .field select:focus, .field input:focus { border-color: var(--cyan); }
+    .field select option { background: var(--bg-surface); }
+
+    .override-apply {
+      margin-top: 16px; font-family: var(--font-mono); font-size: 13px;
+      background: var(--cyan); color: #fff; border: none;
+      padding: 10px 28px; border-radius: 8px; cursor: pointer;
+      font-weight: 600; transition: opacity 0.2s;
+    }
+    .override-apply:hover { opacity: 0.85; }
+
+    /* ── Filters ── */
+    .filter-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 32px; animation: fadeUp 0.5s ease 0.8s forwards; opacity: 0;
+    }
+    .filter-pill {
+      font-family: var(--font-body); font-size: 0.82rem; font-weight: 500;
+      padding: 7px 16px; border-radius: 100px; border: 1px solid var(--border);
+      background: transparent; color: var(--text-secondary); cursor: pointer;
+      transition: all 0.2s; white-space: nowrap;
+    }
+    .filter-pill:hover { border-color: var(--border-hover); color: var(--text-primary); }
+    .filter-pill.active {
+      background: var(--cyan-dim); border-color: rgba(8,145,178,0.25);
+      color: var(--cyan);
+    }
+    .sort-select {
+      margin-left: auto; font-family: var(--font-mono); font-size: 12px;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      color: var(--text-secondary); padding: 7px 14px; border-radius: 8px;
+      cursor: pointer; outline: none;
+    }
+
+    /* ── Top Picks Hero ── */
+    .top-picks { margin-bottom: 48px; }
+    .top-picks-label {
+      font-family: var(--font-display); font-weight: 800; font-size: 1.5rem;
+      margin-bottom: 6px; color: var(--text-primary);
+    }
+    .top-picks-sub {
+      font-size: 0.9rem; color: var(--text-muted); margin-bottom: 24px;
+    }
+    .pick-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .pick-card {
+      background: var(--bg-surface); border: 2px solid var(--border);
+      border-radius: 16px; padding: 24px; position: relative;
+      transition: all 0.25s; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .pick-card:hover {
+      transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+      border-color: var(--border-hover);
+    }
+    .pick-card.pick-best { border-color: var(--emerald); }
+    .pick-card.pick-fast { border-color: var(--cyan); }
+    .pick-card.pick-small { border-color: var(--amber); }
+    .pick-badge {
+      display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em;
+      padding: 3px 10px; border-radius: 20px; color: #fff; margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .pick-best .pick-badge { background: var(--emerald); }
+    .pick-fast .pick-badge { background: var(--cyan); }
+    .pick-small .pick-badge { background: var(--amber); }
+    .pick-model-name {
+      font-family: var(--font-display); font-weight: 700; font-size: 1.2rem;
+      margin-bottom: 4px;
+    }
+    .pick-model-desc {
+      font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.5;
+    }
+    .pick-stats {
+      display: flex; gap: 16px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .pick-stat {
+      font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);
+    }
+    .pick-stat strong { color: var(--text-primary); font-weight: 600; }
+    .pick-cmd {
+      background: var(--bg-raised); border-radius: 8px; padding: 10px 14px;
+      font-family: var(--font-mono); font-size: 0.82rem; color: var(--emerald);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .pick-cmd code { flex: 1; }
+
+    /* ── Browse All Toggle ── */
+    .browse-all-toggle {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 14px; margin-top: 12px; margin-bottom: 32px;
+      font-family: var(--font-body); font-size: 0.9rem; font-weight: 600;
+      color: var(--text-secondary); background: var(--bg-surface);
+      border: 1px dashed var(--border); border-radius: 12px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .browse-all-toggle:hover { border-color: var(--border-hover); color: var(--text-primary); background: var(--bg-raised); }
+    .browse-all-toggle svg { transition: transform 0.3s; }
+    .browse-all-toggle.open svg { transform: rotate(180deg); }
+    .all-models-section { display: none; }
+    .all-models-section.open { display: block; }
+
+    /* ── Recommendation Tiers ── */
+    .tier { margin-bottom: 40px; }
+    .tier-header {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 16px; font-family: var(--font-display);
+      font-weight: 700; font-size: 1.1rem;
+    }
+    .tier-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+    .tier-count {
+      font-family: var(--font-mono); font-size: 0.75rem;
+      color: var(--text-muted); margin-left: 4px;
+    }
+    .tier-excellent .tier-dot { background: var(--emerald); box-shadow: 0 0 6px rgba(4,120,87,0.3); }
+    .tier-good .tier-dot { background: var(--cyan); box-shadow: 0 0 6px rgba(8,145,178,0.3); }
+    .tier-possible .tier-dot { background: var(--amber); box-shadow: 0 0 6px rgba(180,83,9,0.3); }
+    .tier-heavy .tier-dot { background: var(--red); box-shadow: 0 0 6px rgba(220,38,38,0.25); }
+
+    /* ── Model Cards ── */
+    .model-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .model-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; position: relative;
+      border-left: 3px solid var(--border); transition: all 0.25s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .model-card:hover {
+      border-color: var(--border-hover); background: var(--bg-raised);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    }
+    .tier-excellent .model-card { border-left-color: var(--emerald); }
+    .tier-good .model-card { border-left-color: var(--cyan); }
+    .tier-possible .model-card { border-left-color: var(--amber); }
+
+    .model-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .model-name { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
+    .model-family {
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-muted);
+      background: var(--bg-raised); padding: 3px 8px; border-radius: 4px;
+    }
+    .model-desc { font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.5; }
+
+    .model-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+    .tag {
+      font-size: 0.7rem; font-weight: 600; padding: 3px 9px;
+      border-radius: 100px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .tag-chat { background: rgba(8,145,178,0.08); color: var(--cyan); }
+    .tag-coding { background: rgba(124,58,237,0.08); color: var(--purple); }
+    .tag-reasoning { background: rgba(180,83,9,0.08); color: var(--amber); }
+    .tag-creative { background: rgba(190,24,93,0.08); color: var(--pink); }
+    .tag-multilingual { background: rgba(4,120,87,0.08); color: var(--emerald); }
+    .tag-math { background: rgba(194,65,12,0.08); color: var(--orange); }
+    .tag-vision { background: rgba(37,99,235,0.08); color: var(--blue); }
+    .tag-fast { background: rgba(13,148,136,0.08); color: var(--teal); }
+    .tag-rag { background: rgba(13,148,136,0.08); color: var(--teal); }
+
+    .model-stats {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      margin-bottom: 14px; padding: 12px; background: var(--bg-raised);
+      border-radius: 8px;
+    }
+    .stat-label {
+      font-family: var(--font-mono); font-size: 9px; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px;
+    }
+    .stat-value { font-family: var(--font-mono); font-weight: 600; font-size: 0.95rem; }
+
+    .model-perf { margin-bottom: 14px; }
+    .perf-bar-bg {
+      height: 6px; background: var(--bg-raised); border-radius: 3px;
+      overflow: hidden; margin-top: 6px;
+    }
+    .perf-bar {
+      height: 100%; border-radius: 3px; transition: width 0.6s ease;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    }
+    .perf-label {
+      display: flex; justify-content: space-between; font-size: 0.78rem;
+    }
+    .perf-label span:first-child { color: var(--text-secondary); }
+    .perf-label span:last-child { font-weight: 600; font-size: 0.8rem; }
+    .speed-fast { color: var(--emerald); }
+    .speed-good { color: var(--cyan); }
+    .speed-ok { color: var(--amber); }
+    .speed-slow { color: var(--red); }
+    .perf-detail {
+      font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ── Intelligence rating ── */
+    .model-intel { margin-bottom: 14px; }
+    .iq-score {
+      font-family: var(--font-mono); font-weight: 700; font-size: 0.82rem;
+      margin-left: 6px; padding: 1px 7px; border-radius: 4px;
+    }
+    .iq-score.iq-frontier { background: rgba(124,58,237,0.1); }
+    .iq-score.iq-smart { background: rgba(8,145,178,0.1); }
+    .iq-score.iq-capable { background: rgba(4,120,87,0.1); }
+    .iq-score.iq-basic { background: rgba(180,83,9,0.1); }
+    .iq-score.iq-limited { background: rgba(156,163,175,0.1); }
+    .iq-bar-bg {
+      height: 6px; background: var(--bg-raised); border-radius: 3px;
+      overflow: hidden; margin-top: 6px;
+    }
+    .iq-bar {
+      height: 100%; border-radius: 3px; transition: width 0.6s ease;
+    }
+    .iq-frontier { color: var(--purple); }
+    .iq-bar.iq-frontier { background: linear-gradient(90deg, var(--purple), var(--pink)); }
+    .iq-smart { color: var(--cyan); }
+    .iq-bar.iq-smart { background: linear-gradient(90deg, var(--cyan), var(--blue)); }
+    .iq-capable { color: var(--emerald); }
+    .iq-bar.iq-capable { background: var(--emerald); }
+    .iq-basic { color: var(--amber); }
+    .iq-bar.iq-basic { background: var(--amber); }
+    .iq-limited { color: var(--text-muted); }
+    .iq-bar.iq-limited { background: var(--text-muted); }
+
+    .model-cmd {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-raised); border-radius: 8px; padding: 10px 14px;
+      font-family: var(--font-mono); font-size: 0.82rem; color: var(--emerald);
+      margin-bottom: 10px;
+    }
+    .model-cmd code { flex: 1; overflow-x: auto; white-space: nowrap; }
+    .copy-btn {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; padding: 4px; border-radius: 4px; transition: color 0.2s;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { color: var(--cyan); }
+    .copy-btn.copied { color: var(--emerald); }
+
+    .model-expand {
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
+      background: none; border: none; cursor: pointer; padding: 4px 0;
+      transition: color 0.2s;
+    }
+    .model-expand:hover { color: var(--text-primary); }
+
+    .model-details {
+      display: none; margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .model-details.open { display: block; }
+
+    .quant-table { width: 100%; font-size: 0.8rem; border-collapse: collapse; }
+    .quant-table th {
+      font-family: var(--font-mono); font-size: 9px; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-muted); text-align: left;
+      padding: 6px 8px; border-bottom: 1px solid var(--border);
+    }
+    .quant-table td {
+      padding: 6px 8px; color: var(--text-secondary);
+      font-family: var(--font-mono); font-size: 0.8rem;
+    }
+    .quant-table tr.recommended { background: var(--cyan-dim); }
+    .quant-table tr.recommended td { color: var(--cyan); }
+    .quant-table .fit-yes { color: var(--emerald); }
+    .quant-table .fit-tight { color: var(--amber); }
+    .quant-table .fit-no { color: var(--red); }
+
+    /* ── Engines Section ── */
+    .engines-section { margin-top: 64px; margin-bottom: 64px; }
+    .engine-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 20px; max-width: 700px; margin: 0 auto;
+    }
+    .engine-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; transition: all 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .engine-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .engine-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .engine-name {
+      font-family: var(--font-display); font-weight: 700; font-size: 1.05rem;
+    }
+    .engine-badge {
+      font-size: 0.65rem; font-weight: 600; padding: 2px 8px; border-radius: 20px;
+      background: var(--emerald); color: #fff; letter-spacing: 0.02em; white-space: nowrap;
+    }
+    .engine-emoji {
+      font-size: 1.6rem; margin-bottom: 8px; display: block;
+    }
+    .engine-desc { font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 12px; }
+    .engine-meta {
+      font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);
+    }
+    .engine-install {
+      margin-top: 10px; background: var(--bg-raised); border-radius: 6px;
+      padding: 8px 12px; font-family: var(--font-mono); font-size: 0.78rem;
+      color: var(--emerald); display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ── Info Section ── */
+    .info-section { margin-bottom: 80px; }
+    .info-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .info-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .info-card h3 {
+      font-family: var(--font-display); font-weight: 700; font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    .info-card p, .info-card li {
+      font-size: 0.84rem; color: var(--text-secondary); line-height: 1.7;
+    }
+    .info-card ul { padding-left: 16px; }
+    .info-card li { margin-bottom: 4px; }
+
+    .quant-guide { width: 100%; margin-top: 10px; }
+    .quant-guide .qg-row {
+      display: grid; grid-template-columns: 90px 1fr 70px;
+      gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border);
+      font-size: 0.8rem; align-items: center;
+    }
+    .quant-guide .qg-row:last-child { border-bottom: none; }
+    .qg-name { font-family: var(--font-mono); font-weight: 600; color: var(--text-primary); }
+    .qg-bar-bg { height: 5px; background: var(--bg-raised); border-radius: 3px; }
+    .qg-bar { height: 100%; border-radius: 3px; background: var(--cyan); }
+    .qg-pct { font-family: var(--font-mono); color: var(--text-muted); text-align: right; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; padding: 32px 24px; border-top: 1px solid var(--border);
+      font-size: 0.8rem; color: var(--text-muted);
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--bg-surface); border: 1px solid var(--border);
+      padding: 10px 20px; border-radius: 10px; font-family: var(--font-mono);
+      font-size: 0.82rem; color: var(--emerald); z-index: 999;
+      transition: transform 0.3s ease, opacity 0.3s ease; opacity: 0;
+      pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ── Empty state ── */
+    .empty-tier {
+      padding: 32px; text-align: center; color: var(--text-muted);
+      font-size: 0.9rem; border: 1px dashed var(--border); border-radius: 12px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      header { padding: 48px 16px 32px; }
+      main { padding: 0 16px; }
+      .model-grid { grid-template-columns: 1fr; }
+      .model-stats { grid-template-columns: 1fr 1fr; }
+      .override-grid { grid-template-columns: 1fr; }
+      .filter-bar { gap: 6px; }
+      .sort-select { margin-left: 0; margin-top: 8px; width: 100%; }
+      .pick-grid { grid-template-columns: 1fr; }
+      .engine-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── No results ── */
+    .no-results {
+      text-align: center; padding: 60px 24px;
+      color: var(--text-muted); font-size: 1rem;
+    }
+
+    /* ════════ Agent-by-task recommender ════════ */
+    .agent-section { margin-bottom: 56px; }
+    .task-bar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px; }
+    .task-pill {
+      font-family: var(--font-body); font-size:0.9rem; font-weight:600;
+      padding:10px 20px; border-radius:100px; border:1px solid var(--border);
+      background:var(--bg-surface); color:var(--text-secondary); cursor:pointer;
+      transition:all .2s; box-shadow:0 1px 3px rgba(0,0,0,.04);
+    }
+    .task-pill:hover { border-color:var(--border-hover); color:var(--text-primary); transform:translateY(-1px); }
+    .task-pill.active { background:var(--cyan); border-color:var(--cyan); color:#fff; box-shadow:0 4px 14px rgba(8,145,178,.25); }
+    .stack-card { background:var(--bg-surface); border:1px solid var(--border); border-radius:16px; padding:26px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+    .stack-flow { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; }
+    .stack-step { padding:0 24px; position:relative; }
+    .stack-step:not(:last-child)::after { content:'→'; position:absolute; right:-9px; top:30px; color:var(--cyan); font-size:1.2rem; z-index:2; background:var(--bg-surface); }
+    .stack-step:not(:first-child) { border-left:1px dashed var(--border); }
+    .stack-kicker { font-family:var(--font-mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px; }
+    .stack-name { font-family:var(--font-display); font-weight:700; font-size:1.18rem; margin-bottom:5px; }
+    .stack-meta { font-size:0.82rem; color:var(--text-secondary); margin-bottom:8px; line-height:1.55; }
+    .stack-tagrow { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+    .stack-cmd { background:var(--bg-raised); border-radius:8px; padding:10px 12px; margin-top:8px; font-family:var(--font-mono); font-size:0.76rem; color:var(--emerald); display:flex; align-items:flex-start; gap:8px; overflow-x:auto; }
+    .stack-cmd code { flex:1; white-space:pre; }
+    .stack-note { font-size:0.76rem; color:var(--text-muted); margin-top:8px; font-style:italic; }
+    .stack-warn { margin-top:18px; background:var(--amber-dim); border:1px solid rgba(180,83,9,.18); border-radius:10px; padding:12px 16px; font-size:0.84rem; color:var(--amber); display:flex; gap:10px; align-items:flex-start; }
+    .stack-alts { margin-top:20px; padding-top:18px; border-top:1px solid var(--border); }
+    .stack-alts-label { font-family:var(--font-mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px; }
+    .alt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+    .alt-card { border:1px solid var(--border); border-radius:10px; padding:12px 14px; background:var(--bg-surface); }
+    .alt-card .alt-name { font-family:var(--font-display); font-weight:700; font-size:0.92rem; }
+    .alt-card .alt-desc { font-size:0.76rem; color:var(--text-secondary); margin-top:3px; line-height:1.45; }
+    .crowd-note { margin-top:16px; font-family:var(--font-mono); font-size:0.78rem; color:var(--cyan); background:var(--cyan-dim); border-radius:8px; padding:10px 14px; display:flex; gap:8px; align-items:center; }
+    @media (max-width:768px){
+      .stack-flow{grid-template-columns:1fr;}
+      .stack-step{border-left:none!important;padding:18px 0;border-top:1px dashed var(--border);}
+      .stack-step:not(:last-child)::after{content:'↓';right:auto;left:50%;top:auto;bottom:-12px;}
+      .stack-step:first-child{border-top:none;padding-top:0;}
+    }
+
+    /* ════════ Crowdsourced leaderboard ════════ */
+    .lb-section { margin-bottom:64px; }
+    .lb-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:18px; }
+    .lb-table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--bg-surface); box-shadow:0 1px 3px rgba(0,0,0,.04); }
+    .lb-table { width:100%; border-collapse:collapse; font-size:0.84rem; min-width:780px; }
+    .lb-table th { font-family:var(--font-mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); text-align:left; padding:12px 14px; border-bottom:1px solid var(--border); background:var(--bg-raised); white-space:nowrap; }
+    .lb-table td { padding:12px 14px; border-bottom:1px solid var(--border); color:var(--text-secondary); vertical-align:top; }
+    .lb-table tr:last-child td { border-bottom:none; }
+    .lb-table tbody tr:hover td { background:var(--bg-raised); }
+    .lb-table tr.lb-mine td { background:var(--cyan-dim); }
+    .lb-machine { font-family:var(--font-display); font-weight:700; color:var(--text-primary); }
+    .lb-tps { font-family:var(--font-mono); font-weight:600; color:var(--text-primary); white-space:nowrap; }
+    .lb-stars { color:var(--amber); letter-spacing:1px; white-space:nowrap; }
+    .lb-badge-ex { font-size:0.58rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); border:1px solid var(--border); border-radius:20px; padding:1px 7px; margin-left:6px; }
+    .lb-src { color:var(--cyan); text-decoration:none; }
+    .lb-src:hover { text-decoration:underline; }
+    .lb-empty { padding:40px; text-align:center; color:var(--text-muted); font-size:0.9rem; }
+
+    /* ════════ Share your result ════════ */
+    .submit-card { background:var(--bg-surface); border:1px solid var(--border); border-radius:16px; padding:26px; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+    .submit-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:14px; }
+    .submit-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+    .btn-primary { font-family:var(--font-mono); font-size:13px; font-weight:600; background:var(--cyan); color:#fff; border:none; padding:11px 24px; border-radius:8px; cursor:pointer; transition:opacity .2s; text-decoration:none; display:inline-flex; align-items:center; gap:8px; }
+    .btn-primary:hover { opacity:.88; }
+    .btn-ghost { font-family:var(--font-mono); font-size:13px; font-weight:600; background:none; color:var(--cyan); border:1px solid rgba(8,145,178,.3); padding:11px 22px; border-radius:8px; cursor:pointer; transition:background .2s; text-decoration:none; display:inline-flex; align-items:center; gap:8px; }
+    .btn-ghost:hover { background:var(--cyan-dim); }
+    .submit-json { margin-top:16px; background:#0c0f15; border-radius:10px; padding:16px; overflow-x:auto; display:none; }
+    .submit-json.show { display:block; }
+    .submit-json pre { font-family:var(--font-mono); font-size:0.78rem; color:#9fe6c4; white-space:pre; margin:0; }
+  </style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<header>
+  <div class="site-name">local<span class="dot">llm</span>.guide</div>
+  <h1>Private AI is easier than you think.</h1>
+  <p>Detect your hardware, discover which AI models you can run locally, and get started with one command. No cloud. No subscription. Just your machine.</p>
+  <div class="social-proof">
+    <span class="proof-stat">🦙 <strong>48 models</strong> tested</span>
+    <span class="proof-stat">🖥️ <strong>70+ GPUs</strong> supported</span>
+    <span class="proof-stat">⚡ <strong>100% free</strong> &amp; open source</span>
+  </div>
+</header>
+
+<main>
+  <!-- Hardware Section -->
+  <section class="hw-section">
+    <div class="section-label">🔍 System Scan</div>
+    <div class="hw-grid" id="hwGrid"></div>
+    <div id="ramNotice" class="ram-notice" style="display:none"></div>
+    <button class="override-toggle" id="overrideBtn">Manual Override</button>
+    <div class="override-panel" id="overridePanel">
+      <div class="override-grid">
+        <div class="field">
+          <label>GPU</label>
+          <select id="ovGpu"></select>
+        </div>
+        <div class="field">
+          <label>System RAM (GB)</label>
+          <input type="number" id="ovRam" min="2" max="512" value="16">
+        </div>
+        <div class="field">
+          <label>CPU Cores</label>
+          <input type="number" id="ovCores" min="1" max="256" value="8">
+        </div>
+        <div class="field">
+          <label>Platform</label>
+          <select id="ovPlatform">
+            <option value="macos">macOS</option>
+            <option value="windows">Windows</option>
+            <option value="linux">Linux</option>
+          </select>
+        </div>
+      </div>
+      <button class="override-apply" id="applyOverride">Apply &amp; Re-scan</button>
+    </div>
+  </section>
+
+  <!-- Top Picks -->
+  <section id="topPicks"></section>
+
+  <!-- Agent-by-task: model + runtime + agent for what you want to do -->
+  <section class="agent-section" id="agentSection">
+    <div class="section-label">🤖 Run an Agent — pick your task</div>
+    <p class="top-picks-sub" style="margin-top:-8px;margin-bottom:18px">Models are half the story. Choose what you want to <em>do</em> and get the full stack — model + runtime + the right agent harness — tuned to your hardware.</p>
+    <div class="task-bar" id="taskBar">
+      <button class="task-pill active" data-task="coding">💻 Coding</button>
+      <button class="task-pill" data-task="data">📊 Data analysis</button>
+      <button class="task-pill" data-task="research">🔎 Research / RAG</button>
+      <button class="task-pill" data-task="general">💬 General assistant</button>
+      <button class="task-pill" data-task="computer-use">🖥️ Computer use</button>
+    </div>
+    <div id="agentStack"></div>
+  </section>
+
+  <!-- Browse All Toggle + Full List -->
+  <button class="browse-all-toggle" id="browseAllBtn">
+    <span id="browseAllLabel">Browse all models</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="all-models-section" id="allModelsSection">
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-pill active" data-filter="all">All Models</button>
+      <button class="filter-pill" data-filter="chat">💬 Chat</button>
+      <button class="filter-pill" data-filter="coding">💻 Coding</button>
+      <button class="filter-pill" data-filter="reasoning">🧠 Reasoning</button>
+      <button class="filter-pill" data-filter="math">🔢 Math</button>
+      <button class="filter-pill" data-filter="creative">✨ Creative</button>
+      <button class="filter-pill" data-filter="multilingual">🌍 Multilingual</button>
+      <button class="filter-pill" data-filter="fast">⚡ Fast</button>
+      <button class="filter-pill" data-filter="vision">👁 Vision</button>
+      <select class="sort-select" id="sortSelect">
+        <option value="recommended">🎯 Best Match</option>
+        <option value="performance">⚡ Fastest</option>
+        <option value="quality">🧠 Smartest</option>
+        <option value="smallest">🐭 Smallest First</option>
+        <option value="largest">🐘 Largest First</option>
+      </select>
+    </div>
+    <section id="recommendations"></section>
+  </div>
+
+  <!-- Crowdsourced leaderboard -->
+  <section class="lb-section" id="lbSection">
+    <div class="section-label">📊 Community Results — real runs, real hardware</div>
+    <p class="top-picks-sub" style="margin-top:-8px;margin-bottom:18px">This field is empirical. These are community-submitted results — model + machine + speed + how well it actually did the task.</p>
+    <div class="lb-toolbar" id="lbToolbar">
+      <button class="filter-pill active" data-lbtask="all">All tasks</button>
+      <button class="filter-pill" data-lbtask="coding">💻 Coding</button>
+      <button class="filter-pill" data-lbtask="data">📊 Data</button>
+      <button class="filter-pill" data-lbtask="research">🔎 Research</button>
+      <button class="filter-pill" data-lbtask="general">💬 General</button>
+      <label style="margin-left:auto;display:flex;align-items:center;gap:7px;font-size:0.8rem;color:var(--text-secondary);font-family:var(--font-mono);cursor:pointer">
+        <input type="checkbox" id="lbMineOnly"> best for my machine
+      </label>
+    </div>
+    <div class="lb-table-wrap"><table class="lb-table" id="lbTable"></table></div>
+    <p style="text-align:center;font-size:0.78rem;color:var(--text-muted);margin-top:12px">
+      Community-submitted &amp; open. <a href="#submit" class="lb-src">Add yours ↓</a>
+    </p>
+  </section>
+
+  <!-- Share your result -->
+  <section class="lb-section" id="submit">
+    <div class="section-label">✍️ Share Your Result — help the next person</div>
+    <div class="submit-card">
+      <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:18px">Ran a model + agent on your machine? Add a data point. We generate a JSON entry you drop into a <strong>GitHub pull request</strong> — fully open, no account-scraping.</p>
+      <div class="submit-grid">
+        <div class="field"><label>Machine</label><input id="sbMachine" placeholder="Apple M4 / 16GB"></div>
+        <div class="field"><label>RAM (GB)</label><input id="sbRam" type="number" min="2" max="1024"></div>
+        <div class="field"><label>GPU</label><input id="sbGpu" placeholder="Apple M4 / RTX 4090"></div>
+        <div class="field"><label>OS</label><select id="sbOs"><option value="macos">macOS</option><option value="windows">Windows</option><option value="linux">Linux</option></select></div>
+        <div class="field"><label>Runtime</label><select id="sbRuntime"><option>Ollama</option><option>llama.cpp</option><option>LM Studio</option><option>MLX</option><option>Jan</option></select></div>
+        <div class="field"><label>Model</label><input id="sbModel" placeholder="qwen3:8b"></div>
+        <div class="field"><label>Quant</label><select id="sbQuant"><option>Q4_K_M</option><option>Q5_K_M</option><option>Q6_K</option><option>Q8_0</option><option>IQ4_XS</option><option>Q3_K_M</option></select></div>
+        <div class="field"><label>Task</label><select id="sbTask"><option value="coding">Coding</option><option value="data">Data analysis</option><option value="research">Research</option><option value="general">General</option><option value="computer-use">Computer use</option></select></div>
+        <div class="field"><label>Agent</label><input id="sbHarness" placeholder="Aider"></div>
+        <div class="field"><label>Decode (tok/s)</label><input id="sbTps" type="number" step="0.1" min="0"></div>
+        <div class="field"><label>Success (1–5)</label><select id="sbSuccess"><option value="5">5 — nailed it</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1 — failed</option></select></div>
+        <div class="field"><label>Your handle</label><input id="sbBy" placeholder="yourname"></div>
+        <div class="field"><label>X post URL (optional)</label><input id="sbX" placeholder="https://x.com/..."></div>
+        <div class="field" style="grid-column:1/-1"><label>Notes</label><input id="sbNotes" placeholder="what worked, what broke, settings used..."></div>
+      </div>
+      <div class="submit-actions">
+        <button class="btn-primary" id="genReport">Generate result</button>
+        <button class="btn-ghost" id="copyJson" style="display:none">Copy JSON</button>
+        <a class="btn-ghost" id="openPR" href="#" target="_blank" rel="noopener" style="display:none">Open a pull request ↗</a>
+        <a class="btn-ghost" id="shareX" href="#" target="_blank" rel="noopener" style="display:none">Share on X ↗</a>
+      </div>
+      <div class="submit-json" id="submitJson"><pre id="submitJsonText"></pre></div>
+    </div>
+  </section>
+
+  <!-- Inference Engines -->
+  <section class="engines-section">
+    <div class="section-label">🚀 Get Started — How to Run Models</div>
+    <div class="engine-grid" id="engineGrid"></div>
+    <p style="text-align:center;font-size:0.8rem;color:var(--text-muted);margin-top:16px">
+      Other options: <a href="https://github.com/ggml-org/llama.cpp" style="color:var(--cyan)">llama.cpp</a> (power users),
+      <a href="https://jan.ai" style="color:var(--cyan)">Jan</a>,
+      <a href="https://gpt4all.io" style="color:var(--cyan)">GPT4All</a>,
+      <a href="https://openwebui.com" style="color:var(--cyan)">Open WebUI</a> (self-hosted)
+    </p>
+  </section>
+
+  <!-- Info Section -->
+  <section class="info-section">
+    <div class="section-label">📖 Learn More — Quantization &amp; Local AI</div>
+    <div class="info-grid" id="infoGrid"></div>
+  </section>
+</main>
+
+<footer>
+  localllm.guide &mdash; All detection runs in your browser. No data is sent anywhere.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA: GPU DATABASE
+// ═══════════════════════════════════════════════════════════
+const GPU_DB = [
+  // NVIDIA RTX 50 series
+  { p: /RTX\s*5090/i, name:'NVIDIA RTX 5090', vram:32, bw:1792, t:5 },
+  { p: /RTX\s*5080/i, name:'NVIDIA RTX 5080', vram:16, bw:960, t:4 },
+  { p: /RTX\s*5070\s*Ti/i, name:'NVIDIA RTX 5070 Ti', vram:16, bw:896, t:4 },
+  { p: /RTX\s*5070/i, name:'NVIDIA RTX 5070', vram:12, bw:672, t:3 },
+  // RTX 40 series
+  { p: /RTX\s*4090/i, name:'NVIDIA RTX 4090', vram:24, bw:1008, t:5 },
+  { p: /RTX\s*4080\s*S/i, name:'NVIDIA RTX 4080 Super', vram:16, bw:736, t:4 },
+  { p: /RTX\s*4080(?!\s*S)/i, name:'NVIDIA RTX 4080', vram:16, bw:717, t:4 },
+  { p: /RTX\s*4070\s*Ti\s*S/i, name:'NVIDIA RTX 4070 Ti Super', vram:16, bw:672, t:4 },
+  { p: /RTX\s*4070\s*Ti(?!\s*S)/i, name:'NVIDIA RTX 4070 Ti', vram:12, bw:504, t:3 },
+  { p: /RTX\s*4070\s*S/i, name:'NVIDIA RTX 4070 Super', vram:12, bw:504, t:3 },
+  { p: /RTX\s*4070(?!\s*[TS])/i, name:'NVIDIA RTX 4070', vram:12, bw:504, t:3 },
+  { p: /RTX\s*4060\s*Ti.*16/i, name:'NVIDIA RTX 4060 Ti 16GB', vram:16, bw:288, t:2 },
+  { p: /RTX\s*4060\s*Ti/i, name:'NVIDIA RTX 4060 Ti', vram:8, bw:288, t:2 },
+  { p: /RTX\s*4060(?!\s*Ti)/i, name:'NVIDIA RTX 4060', vram:8, bw:272, t:2 },
+  // RTX 30 series
+  { p: /RTX\s*3090\s*Ti/i, name:'NVIDIA RTX 3090 Ti', vram:24, bw:1008, t:5 },
+  { p: /RTX\s*3090(?!\s*Ti)/i, name:'NVIDIA RTX 3090', vram:24, bw:936, t:5 },
+  { p: /RTX\s*3080\s*Ti/i, name:'NVIDIA RTX 3080 Ti', vram:12, bw:912, t:3 },
+  { p: /RTX\s*3080.*12/i, name:'NVIDIA RTX 3080 12GB', vram:12, bw:912, t:3 },
+  { p: /RTX\s*3080/i, name:'NVIDIA RTX 3080', vram:10, bw:760, t:3 },
+  { p: /RTX\s*3070\s*Ti/i, name:'NVIDIA RTX 3070 Ti', vram:8, bw:608, t:2 },
+  { p: /RTX\s*3070/i, name:'NVIDIA RTX 3070', vram:8, bw:448, t:2 },
+  { p: /RTX\s*3060\s*Ti/i, name:'NVIDIA RTX 3060 Ti', vram:8, bw:448, t:2 },
+  { p: /RTX\s*3060/i, name:'NVIDIA RTX 3060', vram:12, bw:360, t:2 },
+  // RTX 20 series
+  { p: /RTX\s*2080\s*Ti/i, name:'NVIDIA RTX 2080 Ti', vram:11, bw:616, t:3 },
+  { p: /RTX\s*2080\s*S/i, name:'NVIDIA RTX 2080 Super', vram:8, bw:496, t:2 },
+  { p: /RTX\s*2080/i, name:'NVIDIA RTX 2080', vram:8, bw:448, t:2 },
+  { p: /RTX\s*2070/i, name:'NVIDIA RTX 2070', vram:8, bw:448, t:2 },
+  { p: /RTX\s*2060/i, name:'NVIDIA RTX 2060', vram:6, bw:336, t:1 },
+  // GTX
+  { p: /GTX\s*1080\s*Ti/i, name:'NVIDIA GTX 1080 Ti', vram:11, bw:484, t:2 },
+  { p: /GTX\s*1080/i, name:'NVIDIA GTX 1080', vram:8, bw:320, t:1 },
+  { p: /GTX\s*1070/i, name:'NVIDIA GTX 1070', vram:8, bw:256, t:1 },
+  { p: /GTX\s*1660/i, name:'NVIDIA GTX 1660', vram:6, bw:192, t:1 },
+  { p: /GTX\s*1650/i, name:'NVIDIA GTX 1650', vram:4, bw:128, t:0 },
+  // NVIDIA Professional
+  { p: /H100/i, name:'NVIDIA H100', vram:80, bw:3350, t:5 },
+  { p: /A100.*80/i, name:'NVIDIA A100 80GB', vram:80, bw:2039, t:5 },
+  { p: /A100/i, name:'NVIDIA A100 40GB', vram:40, bw:1555, t:5 },
+  { p: /L40S/i, name:'NVIDIA L40S', vram:48, bw:864, t:5 },
+  { p: /A6000/i, name:'NVIDIA A6000', vram:48, bw:768, t:5 },
+  { p: /A5000/i, name:'NVIDIA A5000', vram:24, bw:768, t:4 },
+  { p: /A4000/i, name:'NVIDIA A4000', vram:16, bw:448, t:3 },
+  // AMD
+  { p: /7900\s*XTX/i, name:'AMD RX 7900 XTX', vram:24, bw:960, t:4 },
+  { p: /7900\s*XT(?!X)/i, name:'AMD RX 7900 XT', vram:20, bw:800, t:4 },
+  { p: /7800\s*XT/i, name:'AMD RX 7800 XT', vram:16, bw:624, t:3 },
+  { p: /7700\s*XT/i, name:'AMD RX 7700 XT', vram:12, bw:432, t:2 },
+  { p: /7600/i, name:'AMD RX 7600', vram:8, bw:288, t:1 },
+  { p: /6950\s*XT/i, name:'AMD RX 6950 XT', vram:16, bw:576, t:3 },
+  { p: /6900\s*XT/i, name:'AMD RX 6900 XT', vram:16, bw:512, t:3 },
+  { p: /6800\s*XT/i, name:'AMD RX 6800 XT', vram:16, bw:512, t:3 },
+  { p: /6800(?!\s*XT)/i, name:'AMD RX 6800', vram:16, bw:512, t:3 },
+  { p: /6700\s*XT/i, name:'AMD RX 6700 XT', vram:12, bw:384, t:2 },
+  // Intel Arc
+  { p: /Arc.*A770/i, name:'Intel Arc A770', vram:16, bw:560, t:2 },
+  { p: /Arc.*A750/i, name:'Intel Arc A750', vram:8, bw:512, t:2 },
+  // Apple Silicon (unified memory — vram=0 signals unified)
+  { p: /M4\s*Max/i, name:'Apple M4 Max', vram:0, bw:546, t:5, unified:true },
+  { p: /M4\s*Pro/i, name:'Apple M4 Pro', vram:0, bw:273, t:4, unified:true },
+  { p: /M4(?!\s*(Max|Pro))/i, name:'Apple M4', vram:0, bw:120, t:2, unified:true },
+  { p: /M3\s*Max/i, name:'Apple M3 Max', vram:0, bw:400, t:5, unified:true },
+  { p: /M3\s*Pro/i, name:'Apple M3 Pro', vram:0, bw:150, t:3, unified:true },
+  { p: /M3(?!\s*(Max|Pro))/i, name:'Apple M3', vram:0, bw:100, t:2, unified:true },
+  { p: /M2\s*Ultra/i, name:'Apple M2 Ultra', vram:0, bw:800, t:5, unified:true },
+  { p: /M2\s*Max/i, name:'Apple M2 Max', vram:0, bw:400, t:5, unified:true },
+  { p: /M2\s*Pro/i, name:'Apple M2 Pro', vram:0, bw:200, t:3, unified:true },
+  { p: /M2(?!\s*(Ultra|Max|Pro))/i, name:'Apple M2', vram:0, bw:100, t:2, unified:true },
+  { p: /M1\s*Ultra/i, name:'Apple M1 Ultra', vram:0, bw:800, t:5, unified:true },
+  { p: /M1\s*Max/i, name:'Apple M1 Max', vram:0, bw:400, t:4, unified:true },
+  { p: /M1\s*Pro/i, name:'Apple M1 Pro', vram:0, bw:200, t:3, unified:true },
+  { p: /M1(?!\s*(Ultra|Max|Pro))/i, name:'Apple M1', vram:0, bw:68, t:1, unified:true },
+  // Integrated
+  { p: /Intel.*UHD/i, name:'Intel UHD Graphics', vram:0, bw:0, t:0, integrated:true },
+  { p: /Intel.*Iris/i, name:'Intel Iris', vram:0, bw:0, t:0, integrated:true },
+];
+
+// ═══════════════════════════════════════════════════════════
+// DATA: QUANTIZATION LEVELS
+// ═══════════════════════════════════════════════════════════
+const QUANTS = {
+  'Q3_K_M': { bpp:3.5, quality:0.75, label:'Q3_K_M' },
+  'Q4_K_M': { bpp:4.5, quality:0.87, label:'Q4_K_M' },
+  'Q5_K_M': { bpp:5.5, quality:0.92, label:'Q5_K_M' },
+  'Q6_K':   { bpp:6.5, quality:0.96, label:'Q6_K' },
+  'Q8_0':   { bpp:8.0, quality:0.99, label:'Q8_0' },
+  'FP16':   { bpp:16.0, quality:1.0, label:'FP16' },
+};
+const QUANT_ORDER = ['FP16','Q8_0','Q6_K','Q5_K_M','Q4_K_M','Q3_K_M'];
+
+// ═══════════════════════════════════════════════════════════
+// DATA: MODEL DATABASE
+// ═══════════════════════════════════════════════════════════
+const MODELS = [
+  // ── Tiny (0.5-1.7B): Basic tasks, fast, limited reasoning ──
+  {
+    id:'qwen25-05b', name:'Qwen 2.5 0.5B', family:'Qwen', params:0.5,
+    desc:'Extremely compact model for edge devices and basic tasks.',
+    strengths:['chat','fast','multilingual'], ctx:32768, ollama:'qwen2.5:0.5b', quality:2
+  },
+  {
+    id:'llama32-1b', name:'Llama 3.2 1B', family:'Llama', params:1.0,
+    desc:'Meta\'s tiny model. Good for simple instructions and text classification.',
+    strengths:['chat','fast'], ctx:128000, ollama:'llama3.2:1b', quality:3
+  },
+  {
+    id:'tinyllama', name:'TinyLlama 1.1B', family:'TinyLlama', params:1.1,
+    desc:'Ultra-compact model trained on 3T tokens. Great for experimentation.',
+    strengths:['chat','fast'], ctx:2048, ollama:'tinyllama', quality:2
+  },
+  {
+    id:'qwen25-15b', name:'Qwen 2.5 1.5B', family:'Qwen', params:1.5,
+    desc:'Small but has basic multilingual support and simple coding ability.',
+    strengths:['chat','fast','multilingual','coding'], ctx:32768, ollama:'qwen2.5:1.5b', quality:3
+  },
+  {
+    id:'smollm2', name:'SmolLM2 1.7B', family:'SmolLM', params:1.7,
+    desc:'HuggingFace\'s efficient small model. Fast and resource-friendly.',
+    strengths:['chat','fast'], ctx:8192, ollama:'smollm2:1.7b', quality:3
+  },
+  {
+    id:'gemma3-1b', name:'Gemma 3 1B', family:'Gemma', params:1.0,
+    desc:'Google\'s latest tiny model. Great for edge devices and fast inference.',
+    strengths:['chat','fast'], ctx:32768, ollama:'gemma3:1b', quality:3
+  },
+  // ── Small (2-4B): Simple conversations, light tasks ──
+  {
+    id:'gemma2-2b', name:'Gemma 2 2B', family:'Gemma', params:2.6,
+    desc:'Google\'s compact model. Best-in-class for its tiny size.',
+    strengths:['chat','fast'], ctx:8192, ollama:'gemma2:2b', quality:3
+  },
+  {
+    id:'llama32-3b', name:'Llama 3.2 3B', family:'Llama', params:3.0,
+    desc:'Small model from Meta. Decent for simple conversations and summarization.',
+    strengths:['chat','fast'], ctx:128000, ollama:'llama3.2:3b', quality:4
+  },
+  {
+    id:'qwen25-3b', name:'Qwen 2.5 3B', family:'Qwen', params:3.0,
+    desc:'Small model with basic coding and multilingual capabilities.',
+    strengths:['chat','coding','multilingual','fast'], ctx:32768, ollama:'qwen2.5:3b', quality:4
+  },
+  {
+    id:'phi35-mini', name:'Phi-3.5 Mini', family:'Phi', params:3.8,
+    desc:'Microsoft\'s small model. Good reasoning for its size, but still limited.',
+    strengths:['reasoning','math','coding','chat'], ctx:128000, ollama:'phi3.5', quality:5
+  },
+  {
+    id:'gemma3-4b', name:'Gemma 3 4B', family:'Gemma', params:4.0,
+    desc:'Compact Gemma 3 with vision support. Decent for light tasks.',
+    strengths:['chat','vision','fast'], ctx:128000, ollama:'gemma3:4b', quality:5
+  },
+  // ── Medium (7-12B): Solid everyday use, moderate reasoning ──
+  {
+    id:'mistral-7b', name:'Mistral 7B v0.3', family:'Mistral', params:7.3,
+    desc:'The model that proved small can be mighty. Efficient and fast.',
+    strengths:['chat','fast'], ctx:32768, ollama:'mistral', quality:5
+  },
+  {
+    id:'llama31-8b', name:'Llama 3.1 8B', family:'Llama', params:8.0,
+    desc:'Meta\'s workhorse model. Good all-rounder for chat, basic coding, and reasoning.',
+    strengths:['chat','coding','reasoning','creative'], ctx:128000, ollama:'llama3.1:8b', quality:6
+  },
+  {
+    id:'gemma2-9b', name:'Gemma 2 9B', family:'Gemma', params:9.2,
+    desc:'Punches above its weight. One of the best 7-9B models available.',
+    strengths:['chat','reasoning','coding'], ctx:8192, ollama:'gemma2:9b', quality:6
+  },
+  {
+    id:'qwen25-7b', name:'Qwen 2.5 7B', family:'Qwen', params:7.6,
+    desc:'Good multilingual model with decent coding. Solid at 7B.',
+    strengths:['chat','coding','multilingual','reasoning'], ctx:32768, ollama:'qwen2.5:7b', quality:6
+  },
+  {
+    id:'qwen25-coder-7b', name:'Qwen 2.5 Coder 7B', family:'Qwen', params:7.6,
+    desc:'Coding-focused 7B. Decent across many programming languages.',
+    strengths:['coding'], ctx:32768, ollama:'qwen2.5-coder:7b', quality:6
+  },
+  {
+    id:'qwen3-8b', name:'Qwen 3 8B', family:'Qwen', params:8.0,
+    desc:'Latest Qwen with hybrid thinking — toggleable chain-of-thought reasoning.',
+    strengths:['chat','coding','reasoning','multilingual'], ctx:128000, ollama:'qwen3:8b', quality:6
+  },
+  {
+    id:'deepseek-r1-8b', name:'DeepSeek-R1 8B', family:'DeepSeek', params:8.0,
+    desc:'Distilled reasoning model (Llama-based). Chain-of-thought at small scale.',
+    strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:8b', quality:6
+  },
+  {
+    id:'llama32-11b-vision', name:'Llama 3.2 11B Vision', family:'Llama', params:11.0,
+    desc:'Meta\'s multimodal model. Understands images alongside text for visual Q&A.',
+    strengths:['chat','vision','reasoning'], ctx:128000, ollama:'llama3.2-vision:11b', quality:6
+  },
+  {
+    id:'mistral-nemo', name:'Mistral Nemo 12B', family:'Mistral', params:12.2,
+    desc:'Strong mid-range model with 128K context. Good all-rounder.',
+    strengths:['chat','coding','reasoning','multilingual'], ctx:128000, ollama:'mistral-nemo', quality:6
+  },
+  {
+    id:'gemma3-12b', name:'Gemma 3 12B', family:'Gemma', params:12.0,
+    desc:'Strong mid-range Gemma 3 with vision. Noticeably smarter than 7-8B models.',
+    strengths:['chat','reasoning','coding','vision','creative'], ctx:128000, ollama:'gemma3:12b', quality:7
+  },
+  // ── Large (14-22B): Strong reasoning, good coding ──
+  {
+    id:'phi4', name:'Phi-4 14B', family:'Phi', params:14.0,
+    desc:'Microsoft\'s latest. Strong reasoning and math that punches above its weight.',
+    strengths:['reasoning','math','coding','chat'], ctx:16384, ollama:'phi4', quality:7
+  },
+  {
+    id:'qwen25-14b', name:'Qwen 2.5 14B', family:'Qwen', params:14.8,
+    desc:'Sweet spot of quality and efficiency. Strong across most tasks.',
+    strengths:['chat','coding','reasoning','multilingual'], ctx:32768, ollama:'qwen2.5:14b', quality:7
+  },
+  {
+    id:'qwen3-14b', name:'Qwen 3 14B', family:'Qwen', params:14.0,
+    desc:'Mid-range Qwen 3 with hybrid thinking modes for flexible reasoning.',
+    strengths:['chat','coding','reasoning','math','multilingual'], ctx:128000, ollama:'qwen3:14b', quality:7
+  },
+  {
+    id:'deepseek-r1-14b', name:'DeepSeek-R1 14B', family:'DeepSeek', params:14.8,
+    desc:'Distilled reasoning model (Qwen-based). Good chain-of-thought reasoning.',
+    strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:14b', quality:7
+  },
+  {
+    id:'starcoder2-15b', name:'StarCoder2 15B', family:'StarCoder', params:15.5,
+    desc:'Dedicated code model trained on The Stack v2. Good for code completion.',
+    strengths:['coding'], ctx:16384, ollama:'starcoder2:15b', quality:6
+  },
+  {
+    id:'codestral', name:'Codestral 22B', family:'Mistral', params:22.2,
+    desc:'Mistral\'s dedicated coding model. Supports 80+ programming languages.',
+    strengths:['coding'], ctx:32768, ollama:'codestral', quality:7
+  },
+  {
+    id:'mistral-small', name:'Mistral Small 22B', family:'Mistral', params:22.2,
+    desc:'Good mid-range model. Solid reasoning and multilingual support.',
+    strengths:['chat','reasoning','coding','multilingual'], ctx:32768, ollama:'mistral-small', quality:7
+  },
+  // ── XL (27-35B): Very capable, approaching top-tier ──
+  {
+    id:'gemma2-27b', name:'Gemma 2 27B', family:'Gemma', params:27.2,
+    desc:'Google\'s largest Gemma 2. Strong quality across tasks.',
+    strengths:['chat','reasoning','coding'], ctx:8192, ollama:'gemma2:27b', quality:7
+  },
+  {
+    id:'gemma3-27b', name:'Gemma 3 27B', family:'Gemma', params:27.0,
+    desc:'Google\'s flagship open model. Very capable with vision support.',
+    strengths:['chat','reasoning','coding','vision','creative','multilingual'], ctx:128000, ollama:'gemma3:27b', quality:8
+  },
+  {
+    id:'qwen3-30b-moe', name:'Qwen 3 30B-A3B', family:'Qwen', params:30.0,
+    desc:'MoE with only 3B active params. Clever efficiency trade-off — fast but less smart than dense 30B.',
+    strengths:['chat','coding','reasoning','fast','multilingual'], ctx:128000, ollama:'qwen3:30b-a3b',
+    quality:6, moe:true, activeParams:3.3
+  },
+  {
+    id:'qwen3-32b', name:'Qwen 3 32B', family:'Qwen', params:32.8,
+    desc:'State-of-the-art 32B with hybrid thinking. One of the smartest models at this size.',
+    strengths:['chat','coding','reasoning','math','multilingual','creative'], ctx:128000, ollama:'qwen3:32b', quality:8
+  },
+  {
+    id:'qwen25-32b', name:'Qwen 2.5 32B', family:'Qwen', params:32.8,
+    desc:'Powerhouse model with strong coding, reasoning, and multilingual ability.',
+    strengths:['chat','coding','reasoning','multilingual','creative'], ctx:32768, ollama:'qwen2.5:32b', quality:8
+  },
+  {
+    id:'qwen25-coder-32b', name:'Qwen 2.5 Coder 32B', family:'Qwen', params:32.8,
+    desc:'One of the best open-source coding models. Excellent for programming tasks.',
+    strengths:['coding'], ctx:32768, ollama:'qwen2.5-coder:32b', quality:8
+  },
+  {
+    id:'qwq-32b', name:'QwQ 32B', family:'Qwen', params:32.8,
+    desc:'Reasoning-specialized model with chain-of-thought. Like o1 but local.',
+    strengths:['reasoning','math','coding'], ctx:32768, ollama:'qwq', quality:8
+  },
+  {
+    id:'deepseek-r1-32b', name:'DeepSeek-R1 32B', family:'DeepSeek', params:32.8,
+    desc:'Distilled reasoning model. Strong math and logical reasoning.',
+    strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:32b', quality:8
+  },
+  {
+    id:'yi-34b', name:'Yi 1.5 34B', family:'Yi', params:34.4,
+    desc:'01.AI\'s capable model with strong multilingual and reasoning ability.',
+    strengths:['chat','reasoning','multilingual'], ctx:4096, ollama:'yi:34b', quality:7
+  },
+  {
+    id:'command-r', name:'Command R 35B', family:'Cohere', params:35.0,
+    desc:'Optimized for RAG and tool use. Good for retrieval-augmented generation.',
+    strengths:['chat','rag','multilingual'], ctx:128000, ollama:'command-r', quality:7
+  },
+  {
+    id:'mixtral-8x7b', name:'Mixtral 8x7B', family:'Mistral', params:46.7,
+    desc:'Mixture-of-experts with 12.9B active params. Needs lots of RAM but runs fast.',
+    strengths:['chat','coding','reasoning','multilingual'], ctx:32768, ollama:'mixtral',
+    quality:7, moe:true, activeParams:12.9
+  },
+  // ── Flagship (70B+): Top-tier intelligence, near commercial AI ──
+  {
+    id:'llama33-70b', name:'Llama 3.3 70B', family:'Llama', params:70.6,
+    desc:'Meta\'s flagship. Near GPT-4 quality across all tasks — the gold standard for local AI.',
+    strengths:['chat','coding','reasoning','creative','multilingual','math'], ctx:128000,
+    ollama:'llama3.3:70b', quality:9
+  },
+  {
+    id:'qwen25-72b', name:'Qwen 2.5 72B', family:'Qwen', params:72.7,
+    desc:'Alibaba\'s top-tier model. Exceptional across coding, reasoning, and multilingual.',
+    strengths:['chat','coding','reasoning','multilingual','math','creative'], ctx:32768,
+    ollama:'qwen2.5:72b', quality:9
+  },
+  {
+    id:'deepseek-r1-70b', name:'DeepSeek-R1 70B', family:'DeepSeek', params:70.6,
+    desc:'Full-size distilled reasoning model. Powerful chain-of-thought at 70B scale.',
+    strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:70b', quality:9
+  },
+  {
+    id:'command-r-plus', name:'Command R+ 104B', family:'Cohere', params:104,
+    desc:'Cohere\'s largest open model. Great for RAG, multilingual, and enterprise.',
+    strengths:['chat','rag','reasoning','multilingual'], ctx:128000,
+    ollama:'command-r-plus', quality:8
+  },
+  {
+    id:'mixtral-8x22b', name:'Mixtral 8x22B', family:'Mistral', params:141,
+    desc:'Large MoE with 39B active params. Very capable across all tasks.',
+    strengths:['chat','coding','reasoning','multilingual'], ctx:65536,
+    ollama:'mixtral:8x22b', quality:8, moe:true, activeParams:39
+  },
+  // ── Frontier (400B+): Best open models, rivals top commercial AI ──
+  {
+    id:'llama31-405b', name:'Llama 3.1 405B', family:'Llama', params:405,
+    desc:'The largest open-weight dense model. Frontier-class, rivals GPT-4 and Claude.',
+    strengths:['chat','coding','reasoning','creative','multilingual','math'], ctx:128000,
+    ollama:'llama3.1:405b', quality:10
+  },
+  {
+    id:'deepseek-v3', name:'DeepSeek-V3 671B', family:'DeepSeek', params:671,
+    desc:'Massive MoE with 37B active params. Frontier-level, rivals the best commercial AI.',
+    strengths:['chat','coding','reasoning','math','multilingual'], ctx:128000,
+    ollama:'', quality:10, moe:true, activeParams:37
+  },
+  {
+    id:'deepseek-r1', name:'DeepSeek-R1 671B', family:'DeepSeek', params:671,
+    desc:'Full reasoning model. Among the best AI available for complex reasoning tasks.',
+    strengths:['reasoning','math','coding'], ctx:128000,
+    ollama:'deepseek-r1:671b', quality:10, moe:true, activeParams:37
+  },
+];
+
+// ═══════════════════════════════════════════════════════════
+// DATA: ENGINES
+// ═══════════════════════════════════════════════════════════
+const ENGINES = [
+  {
+    name:'Ollama', emoji:'🦙', desc:'The easiest way to get started. One command to install, one command to run any model.',
+    platforms:'macOS, Linux, Windows',
+    install:'curl -fsSL https://ollama.com/install.sh | sh',
+    url:'ollama.com', badge:'Easiest'
+  },
+  {
+    name:'LM Studio', emoji:'🖥️', desc:'Beautiful desktop app. Browse, download, and chat with models — no terminal needed.',
+    platforms:'macOS, Linux, Windows',
+    install:'Download from lmstudio.ai',
+    url:'lmstudio.ai', badge:'Best GUI'
+  },
+];
+
+// ═══════════════════════════════════════════════════════════
+// HARDWARE DETECTION
+// ═══════════════════════════════════════════════════════════
+function detectHardware() {
+  const hw = {
+    gpu: null, gpuRenderer: 'Unknown', gpuVendor: 'Unknown', gpuDetected: false,
+    ram: null, ramDetected: false,
+    cores: navigator.hardwareConcurrency || null, coresDetected: !!navigator.hardwareConcurrency,
+    platform: detectPlatform(),
+    isAppleSilicon: false, isUnifiedMemory: false,
+    availableMemory: 8, // default fallback GB
+    gpuBandwidth: 0, gpuVram: 0,
+  };
+
+  // GPU Detection via WebGL
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    if (gl) {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        hw.gpuRenderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || 'Unknown';
+        hw.gpuVendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || 'Unknown';
+        hw.gpuDetected = true;
+      }
+    }
+  } catch(e) {}
+
+  // Match GPU from database
+  if (hw.gpuDetected) {
+    const combined = hw.gpuRenderer + ' ' + hw.gpuVendor;
+    for (const g of GPU_DB) {
+      if (g.p.test(combined)) {
+        hw.gpu = g;
+        hw.isAppleSilicon = !!g.unified;
+        hw.isUnifiedMemory = !!g.unified;
+        hw.gpuVram = g.vram;
+        hw.gpuBandwidth = g.bw;
+        break;
+      }
+    }
+  }
+
+  // RAM Detection
+  if (navigator.deviceMemory) {
+    hw.ram = navigator.deviceMemory;
+    hw.ramDetected = true;
+  }
+
+  // Estimate available memory for models
+  if (hw.isUnifiedMemory) {
+    // Apple Silicon: use RAM minus OS overhead
+    const totalRam = hw.ram || 8;
+    hw.availableMemory = Math.max(totalRam - 4, totalRam * 0.7);
+  } else if (hw.gpu && hw.gpu.vram > 0) {
+    hw.availableMemory = hw.gpu.vram - 0.5;
+  } else {
+    // CPU only: use RAM
+    const totalRam = hw.ram || 8;
+    hw.availableMemory = Math.max(totalRam - 4, totalRam * 0.6);
+  }
+
+  return hw;
+}
+
+function detectPlatform() {
+  const ua = navigator.userAgent;
+  if (/Mac/i.test(ua)) return 'macos';
+  if (/Win/i.test(ua)) return 'windows';
+  if (/Linux/i.test(ua)) return 'linux';
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad/i.test(ua)) return 'ios';
+  return 'unknown';
+}
+
+// ═══════════════════════════════════════════════════════════
+// RECOMMENDATION ENGINE
+// ═══════════════════════════════════════════════════════════
+function getModelFileSize(params, quantKey) {
+  const q = QUANTS[quantKey];
+  return (params * q.bpp) / 8; // GB
+}
+
+function getMinRam(fileSize) {
+  return fileSize + 2; // model + overhead
+}
+
+function estimateTokPerSec(fileSize, hw) {
+  const bw = hw.gpuBandwidth;
+  if (!bw || bw === 0) {
+    // CPU only — estimate ~40 GB/s for modern DDR4/5
+    const cpuBw = 40;
+    return Math.max(1, (cpuBw / fileSize) * 0.3);
+  }
+  if (hw.isUnifiedMemory) {
+    return Math.max(1, (bw / fileSize) * 0.55);
+  }
+  // Dedicated GPU
+  if (fileSize <= hw.gpuVram - 0.5) {
+    return Math.max(1, (bw / fileSize) * 0.55);
+  }
+  // Partial offload
+  const gpuFrac = Math.min(1, (hw.gpuVram - 0.5) / fileSize);
+  const cpuBw = 40;
+  const effectiveBw = bw * gpuFrac + cpuBw * (1 - gpuFrac);
+  return Math.max(1, (effectiveBw / fileSize) * 0.35);
+}
+
+function generateRecommendations(hw) {
+  const results = [];
+
+  for (const model of MODELS) {
+    let bestQuant = null;
+    let bestFileSize = 0;
+    let bestTokSec = 0;
+    let allQuants = [];
+    let q4Info = null; // Q4_K_M — what Ollama actually downloads
+    let firstFit = null; // any quant that fits
+    let bestUpgrade = null; // highest quality quant that fits & runs >= 3 tok/s
+
+    for (const qKey of QUANT_ORDER) {
+      const fileSize = getModelFileSize(model.params, qKey);
+      const minRam = getMinRam(fileSize);
+      const tokSec = estimateTokPerSec(fileSize, hw);
+
+      let fits = 'no';
+      if (hw.isUnifiedMemory) {
+        const totalRam = hw.ram || 8;
+        if (minRam <= totalRam - 2) fits = 'yes';
+        else if (minRam <= totalRam) fits = 'tight';
+      } else if (hw.gpu && hw.gpu.vram > 0) {
+        if (fileSize <= hw.gpuVram - 0.5) fits = 'yes';
+        else if (fileSize <= hw.gpuVram + (hw.ram || 8) - 4) fits = 'tight';
+      } else {
+        const totalRam = hw.ram || 8;
+        if (minRam <= totalRam - 2) fits = 'yes';
+        else if (minRam <= totalRam) fits = 'tight';
+      }
+
+      const quantInfo = { key: qKey, fileSize, minRam, tokSec, fits };
+      allQuants.push(quantInfo);
+
+      if (fits === 'yes' || fits === 'tight') {
+        if (!firstFit) firstFit = quantInfo;
+        if (!bestUpgrade && tokSec >= 3) bestUpgrade = quantInfo;
+        if (qKey === 'Q4_K_M') q4Info = quantInfo;
+      }
+    }
+
+    // Use Q4_K_M (Ollama default) when it fits. Fallback to Q3 or whatever fits.
+    // Track best possible upgrade separately for UI hints.
+    bestQuant = q4Info || firstFit;
+    if (bestQuant) {
+      bestFileSize = bestQuant.fileSize;
+      bestTokSec = bestQuant.tokSec;
+    }
+
+    // Also check Q3_K_M as last resort (already in QUANT_ORDER check above if present)
+    let tier = 'heavy';
+    if (bestQuant) {
+      if (bestQuant.fits === 'yes' && bestTokSec >= 10) tier = 'excellent';
+      else if (bestQuant.fits === 'yes' && bestTokSec >= 3) tier = 'good';
+      else if (bestQuant.fits === 'yes') tier = 'possible';
+      else if (bestQuant.fits === 'tight' && bestTokSec >= 3) tier = 'good';
+      else tier = 'possible';
+    }
+
+    // Score for sorting: smartest first, but penalize models that are painfully slow
+    const qualityScore = model.quality * (bestQuant ? QUANTS[bestQuant.key].quality : 0);
+    const perfScore = bestTokSec;
+    // Speed factor: full credit above 5 tok/s (usable), gentle penalty below, harsh below 2
+    const speedFactor = bestTokSec >= 5 ? 1.0
+      : bestTokSec >= 3 ? 0.85 + (bestTokSec - 3) * 0.075
+      : bestTokSec >= 1 ? 0.5 + (bestTokSec - 1) * 0.175
+      : Math.max(0.2, bestTokSec * 0.5);
+    const compositeScore = qualityScore * speedFactor * 100 + Math.min(perfScore, 30);
+
+    results.push({
+      model, bestQuant, bestFileSize, bestTokSec, tier, allQuants,
+      qualityScore, perfScore, compositeScore, bestUpgrade
+    });
+  }
+
+  return results;
+}
+
+// ═══════════════════════════════════════════════════════════
+// UI RENDERING
+// ═══════════════════════════════════════════════════════════
+let currentHw = null;
+let currentResults = [];
+let currentFilter = 'all';
+let currentSort = 'recommended';
+
+function renderHardware(hw) {
+  const grid = document.getElementById('hwGrid');
+  const gpuName = hw.gpu ? hw.gpu.name : (hw.gpuDetected ? hw.gpuRenderer.substring(0,40) : 'Not detected');
+  const gpuDetail = hw.gpu ?
+    (hw.gpu.unified ? 'Unified memory' : `${hw.gpu.vram} GB VRAM · ${hw.gpu.bw} GB/s`) :
+    (hw.gpuDetected ? 'Unknown model' : 'WebGL blocked or unavailable');
+  const vramWarn = !hw.gpu && hw.gpuDetected ? 'Use Manual Override for accurate results' : '';
+
+  const ramVal = hw.ramDetected ? `${hw.ram} GB` : 'Unknown';
+  const ramWarn = (!hw.ramDetected || hw.ram <= 8) ?
+    'Browser caps at 8 GB — enter actual RAM in Manual Override' : '';
+
+  grid.innerHTML = `
+    <div class="hw-card">
+      <div class="scan-line"></div>
+      <div class="hw-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 18v2M18 18v2M6 6V4M18 6V4"/></svg></div>
+      <div class="hw-label">GPU</div>
+      <div class="hw-value">${gpuName}</div>
+      <div class="hw-detail">${gpuDetail}</div>
+      ${vramWarn ? `<div class="hw-warn">${vramWarn}</div>` : ''}
+    </div>
+    <div class="hw-card">
+      <div class="scan-line"></div>
+      <div class="hw-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg></div>
+      <div class="hw-label">CPU</div>
+      <div class="hw-value">${hw.coresDetected ? hw.cores + ' Cores' : 'Unknown'}</div>
+      <div class="hw-detail">${hw.coresDetected ? 'Logical processors' : 'Could not detect'}</div>
+    </div>
+    <div class="hw-card">
+      <div class="scan-line"></div>
+      <div class="hw-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg></div>
+      <div class="hw-label">Memory</div>
+      <div class="hw-value">${ramVal}</div>
+      <div class="hw-detail">${hw.ramDetected ? 'Approximate (browser-reported)' : 'Not available in this browser'}</div>
+      ${ramWarn ? `<div class="hw-warn">${ramWarn}</div>` : ''}
+    </div>
+    <div class="hw-card">
+      <div class="scan-line"></div>
+      <div class="hw-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+      <div class="hw-label">Platform</div>
+      <div class="hw-value">${({macos:'macOS',windows:'Windows',linux:'Linux',android:'Android',ios:'iOS'})[hw.platform] || 'Unknown'}</div>
+      <div class="hw-detail">${hw.isAppleSilicon ? 'Apple Silicon detected' : navigator.platform || ''}</div>
+    </div>
+  `;
+
+  // RAM notice
+  const notice = document.getElementById('ramNotice');
+  if (!hw.ramDetected || hw.ram <= 8) {
+    notice.style.display = 'flex';
+    notice.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Browser RAM detection is limited to 8 GB. For accurate recommendations, use <strong>Manual Override</strong> to enter your actual system RAM.</span>
+    `;
+  } else {
+    notice.style.display = 'none';
+  }
+}
+
+function pickTopModels(results) {
+  // Only consider models that actually run on this hardware
+  const runnable = results.filter(r => r.tier === 'excellent' || r.tier === 'good');
+  if (runnable.length === 0) {
+    const possible = results.filter(r => r.tier === 'possible');
+    possible.sort((a, b) => b.compositeScore - a.compositeScore);
+    return possible.length > 0 ? [{ pick: possible[0], label:'Best Option', badge:'pick-best', emoji:'🏆', why:'The best model your hardware can handle' }] : [];
+  }
+
+  // Best Overall: smartest model that runs at usable speed
+  const usableSpeed = runnable.filter(r => r.bestTokSec >= 3);
+  const pool = usableSpeed.length > 0 ? usableSpeed : runnable;
+  const byQuality = [...pool].sort((a, b) => b.qualityScore - a.qualityScore || b.bestTokSec - a.bestTokSec);
+  const best = byQuality[0];
+  const takenNames = [best.model.name];
+
+  const picks = [
+    { pick: best, label:'Best Overall', badge:'pick-best', emoji:'🏆', why:'Smartest model that runs well on your hardware' },
+  ];
+
+  // Helper: find best specialist for a category
+  function findSpecialist(strength, label, emoji, why, badge) {
+    // Find models where this is a primary strength (listed first or only strength)
+    const specialists = pool.filter(r =>
+      r.model.strengths.includes(strength) &&
+      !takenNames.includes(r.model.name)
+    );
+    // Prefer models that are *specialized* (coding-only, reasoning-focused) over generalists
+    const focused = specialists.filter(r =>
+      r.model.strengths.length <= 3 && r.model.strengths[0] === strength
+    );
+    const candidates = focused.length > 0 ? focused : specialists;
+    candidates.sort((a, b) => b.qualityScore - a.qualityScore || b.bestTokSec - a.bestTokSec);
+    const pick = candidates[0];
+    // Only add if it's a meaningfully different model (not just a variant of best)
+    if (pick && pick.model.family !== best.model.family) {
+      takenNames.push(pick.model.name);
+      picks.push({ pick, label, badge, emoji, why });
+      return true;
+    }
+    // Also add if same family but a dedicated specialist (e.g. Qwen 2.5 Coder vs Qwen 2.5)
+    if (pick && pick.model.name !== best.model.name && pick.model.strengths.length <= 2) {
+      takenNames.push(pick.model.name);
+      picks.push({ pick, label, badge, emoji, why });
+      return true;
+    }
+    return false;
+  }
+
+  findSpecialist('coding', 'Best for Code', '💻', 'Top coding model for your hardware', 'pick-fast');
+  findSpecialist('reasoning', 'Best for Reasoning', '🧠', 'Strongest reasoning and math model', 'pick-small');
+
+  return picks;
+}
+
+function renderTopPicks(results) {
+  const container = document.getElementById('topPicks');
+  const picks = pickTopModels(results);
+
+  if (picks.length === 0) {
+    container.innerHTML = `<div class="top-picks">
+      <div class="top-picks-label">Your Top Picks</div>
+      <p style="color:var(--text-muted);font-size:0.9rem">No models fit your current hardware. Try adjusting RAM in Manual Override.</p>
+    </div>`;
+    return;
+  }
+
+  const runnableCount = results.filter(r => r.tier !== 'heavy').length;
+
+  let html = `<div class="top-picks">
+    <div class="top-picks-label">Your Top Picks</div>
+    <div class="top-picks-sub">Based on your hardware — we picked the ${picks.length === 1 ? 'best option' : `best ${picks.length}`} from ${runnableCount} compatible models</div>
+    <div class="pick-grid">`;
+
+  for (const p of picks) {
+    const r = p.pick;
+    const m = r.model;
+    const bq = r.bestQuant;
+    const effectiveQuality = bq ? m.quality * QUANTS[bq.key].quality : m.quality * 0.87;
+    const iqScore = Math.round(effectiveQuality * 10) / 10;
+    const speedLabel = r.bestTokSec >= 60 ? 'Instant'
+      : r.bestTokSec >= 30 ? 'Very fast'
+      : r.bestTokSec >= 15 ? 'Fast'
+      : r.bestTokSec >= 8 ? 'Comfortable'
+      : r.bestTokSec >= 4 ? 'Usable'
+      : 'Slow';
+
+    const cmd = m.ollama ? `ollama run ${m.ollama}` : '';
+
+    html += `
+      <div class="pick-card ${p.badge}">
+        <span class="pick-badge">${p.emoji} ${p.label}</span>
+        <div class="pick-model-name">${m.name}</div>
+        <div class="pick-model-desc">${p.why}</div>
+        <div class="pick-stats">
+          <span class="pick-stat"><strong>${iqScore}/10</strong> intelligence</span>
+          <span class="pick-stat"><strong>~${r.bestTokSec >= 10 ? Math.round(r.bestTokSec) : r.bestTokSec.toFixed(1)}</strong> words/sec (${speedLabel})</span>
+          <span class="pick-stat"><strong>${bq ? (bq.fileSize < 1 ? bq.fileSize.toFixed(1) : bq.fileSize.toFixed(0)) : '?'} GB</strong> download</span>
+        </div>
+        ${cmd ? `<div class="pick-cmd">
+          <code>${cmd}</code>
+          <button class="copy-btn" data-cmd="${cmd}" title="Copy">${svgCopy}</button>
+        </div>` : ''}
+      </div>`;
+  }
+
+  html += `</div></div>`;
+  container.innerHTML = html;
+
+  // Update browse-all button label
+  const totalRunnable = results.filter(r => r.tier !== 'heavy').length;
+  const browseLabel = document.getElementById('browseAllLabel');
+  if (browseLabel) browseLabel.textContent = `Browse all ${results.length} models`;
+
+  // Bind copy buttons in top picks
+  container.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cmd = btn.dataset.cmd;
+      navigator.clipboard.writeText(cmd).then(() => {
+        showToast('Copied!');
+        btn.classList.add('copied');
+        btn.innerHTML = svgCheck;
+        setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = svgCopy; }, 1500);
+      });
+    });
+  });
+}
+
+function renderRecommendations(results) {
+  const container = document.getElementById('recommendations');
+
+  // Apply filter
+  let filtered = results;
+  if (currentFilter !== 'all') {
+    filtered = results.filter(r => r.model.strengths.includes(currentFilter));
+  }
+
+  // Apply sort
+  filtered.sort((a, b) => {
+    switch (currentSort) {
+      case 'performance': return b.bestTokSec - a.bestTokSec;
+      case 'quality': return b.qualityScore - a.qualityScore;
+      case 'smallest': return a.model.params - b.model.params;
+      case 'largest': return b.model.params - a.model.params;
+      default: return b.compositeScore - a.compositeScore;
+    }
+  });
+
+  const tiers = {
+    excellent: filtered.filter(r => r.tier === 'excellent'),
+    good: filtered.filter(r => r.tier === 'good'),
+    possible: filtered.filter(r => r.tier === 'possible'),
+    heavy: filtered.filter(r => r.tier === 'heavy'),
+  };
+
+  let html = '';
+
+  const tierConfig = [
+    { key:'excellent', label:'🟢 Runs Great', sub:'Full speed, comfortable headroom' },
+    { key:'good', label:'🔵 Will Run Well', sub:'Runs well, may need quantization' },
+    { key:'possible', label:'🟡 Might Work', sub:'Possible but slower, heavy quantization needed' },
+    { key:'heavy', label:'🔴 Too Heavy', sub:'Won\'t fit or extremely slow' },
+  ];
+
+  for (const tc of tierConfig) {
+    const items = tiers[tc.key];
+    if (items.length === 0) continue;
+
+    html += `<div class="tier tier-${tc.key}">`;
+    html += `<div class="tier-header"><span class="tier-dot"></span>${tc.label}<span class="tier-count">(${items.length})</span></div>`;
+    html += `<div class="model-grid">`;
+
+    for (const r of items) {
+      html += renderModelCard(r);
+    }
+
+    html += `</div></div>`;
+  }
+
+  if (!html) {
+    html = '<div class="no-results">No models match the current filter.</div>';
+  }
+
+  container.innerHTML = html;
+
+  // Bind expand buttons
+  container.querySelectorAll('.model-expand').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const details = btn.closest('.model-card').querySelector('.model-details');
+      details.classList.toggle('open');
+      btn.textContent = details.classList.contains('open') ? 'Hide details' : 'Show all quantizations';
+    });
+  });
+
+  // Bind copy buttons
+  container.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cmd = btn.dataset.cmd;
+      navigator.clipboard.writeText(cmd).then(() => {
+        showToast('Copied to clipboard!');
+        btn.classList.add('copied');
+        btn.innerHTML = svgCheck;
+        setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = svgCopy; }, 1500);
+      });
+    });
+  });
+}
+
+const svgCopy = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+const svgCheck = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>';
+
+function renderModelCard(r) {
+  const m = r.model;
+  const bq = r.bestQuant;
+  const tagEmoji = {chat:'💬',coding:'💻',reasoning:'🧠',math:'🔢',creative:'✨',multilingual:'🌍',fast:'⚡',vision:'👁',rag:'📚'};
+  const tags = m.strengths.map(s => `<span class="tag tag-${s}">${tagEmoji[s]||''} ${s}</span>`).join('');
+  const paramLabel = m.moe ? `${m.params}B (${m.activeParams}B active)` : `${m.params}B`;
+
+  let statsHtml = '';
+  let cmdHtml = '';
+  let perfHtml = '';
+  let intelligenceHtml = '';
+
+  // Intelligence rating — effective quality = base quality × quantization retention
+  const effectiveQuality = bq ? m.quality * QUANTS[bq.key].quality : m.quality * 0.87;
+  const iqPct = (effectiveQuality / 10) * 100;
+  // Score out of 10, rounded to 1 decimal
+  const iqScore = Math.round(effectiveQuality * 10) / 10;
+  const iqLabel = effectiveQuality >= 8.5 ? 'Frontier-class — on par with GPT-4 and Claude'
+    : effectiveQuality >= 7 ? 'Very capable — strong reasoning and coding'
+    : effectiveQuality >= 5 ? 'Good — everyday chat and basic coding'
+    : effectiveQuality >= 3.5 ? 'Fair — simple tasks and conversations'
+    : 'Basic — quick answers only, limited reasoning';
+  const iqClass = effectiveQuality >= 8.5 ? 'iq-frontier'
+    : effectiveQuality >= 7 ? 'iq-smart'
+    : effectiveQuality >= 5 ? 'iq-capable'
+    : effectiveQuality >= 3.5 ? 'iq-basic'
+    : 'iq-limited';
+  intelligenceHtml = `
+    <div class="model-intel">
+      <div class="perf-label"><span>Intelligence <span class="iq-score ${iqClass}">${iqScore}/10</span></span><span class="${iqClass}">${iqLabel}</span></div>
+      <div class="iq-bar-bg"><div class="iq-bar ${iqClass}" style="width:${iqPct}%"></div></div>
+    </div>`;
+
+  if (bq) {
+    const maxTok = 150;
+    const barPct = Math.min(100, (r.bestTokSec / maxTok) * 100);
+    // Human-readable speed label
+    const speedLabel = r.bestTokSec >= 60 ? 'Instant — faster than you can read'
+      : r.bestTokSec >= 30 ? 'Very fast — like typing speed'
+      : r.bestTokSec >= 15 ? 'Fast — smooth conversation'
+      : r.bestTokSec >= 8 ? 'Comfortable — brief pauses'
+      : r.bestTokSec >= 4 ? 'Usable — noticeable wait'
+      : r.bestTokSec >= 2 ? 'Slow — a few seconds per sentence'
+      : 'Very slow — long waits between responses';
+    const speedClass = r.bestTokSec >= 30 ? 'speed-fast'
+      : r.bestTokSec >= 10 ? 'speed-good'
+      : r.bestTokSec >= 4 ? 'speed-ok'
+      : 'speed-slow';
+
+    statsHtml = `
+      <div class="model-stats">
+        <div><div class="stat-label">Quantization</div><div class="stat-value">${bq.key}</div></div>
+        <div><div class="stat-label">Download</div><div class="stat-value">${bq.fileSize < 1 ? bq.fileSize.toFixed(2) : bq.fileSize.toFixed(1)} GB</div></div>
+        <div><div class="stat-label">Min RAM</div><div class="stat-value">${bq.minRam.toFixed(0)} GB</div></div>
+      </div>`;
+
+    perfHtml = `
+      <div class="model-perf">
+        <div class="perf-label"><span>Est. Speed</span><span class="${speedClass}">${speedLabel}</span></div>
+        <div class="perf-bar-bg"><div class="perf-bar" style="width:${barPct}%"></div></div>
+        <div class="perf-detail">~${r.bestTokSec >= 10 ? Math.round(r.bestTokSec) : r.bestTokSec.toFixed(1)} words/sec (1 token ≈ 1 word)</div>
+      </div>`;
+
+    if (m.ollama) {
+      const cmd = `ollama run ${m.ollama}`;
+      cmdHtml = `
+        <div class="model-cmd">
+          <code>${cmd}</code>
+          <button class="copy-btn" data-cmd="${cmd}" title="Copy command">${svgCopy}</button>
+        </div>`;
+    }
+  } else {
+    statsHtml = `<div class="model-stats">
+      <div><div class="stat-label">Smallest</div><div class="stat-value">Q3: ${getModelFileSize(m.params,'Q3_K_M').toFixed(0)} GB</div></div>
+      <div><div class="stat-label">Min RAM</div><div class="stat-value">${getMinRam(getModelFileSize(m.params,'Q3_K_M')).toFixed(0)} GB</div></div>
+      <div><div class="stat-label">Status</div><div class="stat-value" style="color:var(--red)">Too large</div></div>
+    </div>`;
+  }
+
+  // Quantization detail table
+  let quantRows = '';
+  for (const q of r.allQuants) {
+    const isBest = bq && q.key === bq.key;
+    const fitClass = q.fits === 'yes' ? 'fit-yes' : q.fits === 'tight' ? 'fit-tight' : 'fit-no';
+    const fitLabel = q.fits === 'yes' ? 'Fits' : q.fits === 'tight' ? 'Tight' : 'No';
+    quantRows += `<tr class="${isBest ? 'recommended' : ''}">
+      <td>${q.key}${isBest ? ' *' : ''}</td>
+      <td>${q.fileSize < 1 ? q.fileSize.toFixed(2) : q.fileSize.toFixed(1)} GB</td>
+      <td>${q.minRam.toFixed(0)} GB</td>
+      <td>${Math.round(QUANTS[q.key].quality * 100)}%</td>
+      <td class="${fitClass}">${fitLabel}</td>
+      <td>${q.fits !== 'no' ? '~' + (q.tokSec >= 10 ? Math.round(q.tokSec) : q.tokSec.toFixed(1)) + ' w/s' : '—'}</td>
+    </tr>`;
+  }
+
+  const ctxLabel = m.ctx >= 128000 ? '128K' : m.ctx >= 65536 ? '64K' : m.ctx >= 32768 ? '32K' :
+    m.ctx >= 16384 ? '16K' : m.ctx >= 8192 ? '8K' : (m.ctx/1024).toFixed(0) + 'K';
+
+  return `
+    <div class="model-card">
+      <div class="model-top">
+        <div class="model-name">${m.name}</div>
+        <span class="model-family">${m.family}</span>
+      </div>
+      <div class="model-desc">${m.desc}</div>
+      <div class="model-tags">${tags}</div>
+      ${intelligenceHtml}
+      ${statsHtml}
+      ${perfHtml}
+      ${cmdHtml}
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <button class="model-expand">Show all quantizations</button>
+        <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted)">${paramLabel} · ${ctxLabel} ctx</span>
+      </div>
+      <div class="model-details">
+        <table class="quant-table">
+          <thead><tr><th>Quant</th><th>Size</th><th>Min RAM</th><th>Quality</th><th>Fits?</th><th>Speed</th></tr></thead>
+          <tbody>${quantRows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderEngines() {
+  const grid = document.getElementById('engineGrid');
+  grid.innerHTML = ENGINES.map(e => `
+    <div class="engine-card">
+      ${e.emoji ? `<span class="engine-emoji">${e.emoji}</span>` : ''}
+      <div class="engine-header">
+        <div class="engine-name">${e.name}</div>
+        ${e.badge ? `<span class="engine-badge">${e.badge}</span>` : ''}
+      </div>
+      <div class="engine-desc">${e.desc}</div>
+      <div class="engine-meta">📦 ${e.platforms}</div>
+      <div class="engine-install">
+        <code>${e.install}</code>
+        <button class="copy-btn" data-cmd="${e.install}" title="Copy" onclick="copyCmd(this)">${svgCopy}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderInfo() {
+  const grid = document.getElementById('infoGrid');
+  const quantGuideRows = [
+    { name:'FP16', pct:100, desc:'Full precision — maximum quality' },
+    { name:'Q8_0', pct:50, desc:'Near-lossless, half the size' },
+    { name:'Q6_K', pct:41, desc:'Great quality, significantly smaller' },
+    { name:'Q5_K_M', pct:34, desc:'Good balance of quality and size' },
+    { name:'Q4_K_M', pct:28, desc:'Recommended default — best value' },
+    { name:'Q3_K_M', pct:22, desc:'Noticeable quality loss, last resort' },
+  ];
+
+  grid.innerHTML = `
+    <div class="info-card">
+      <h3>What is Quantization?</h3>
+      <p>Quantization reduces model precision from 16-bit floats to fewer bits, dramatically shrinking file size and RAM requirements. A 7B model at FP16 needs 14 GB, but at Q4_K_M only needs ~5 GB — with minimal quality loss.</p>
+      <div class="quant-guide">
+        ${quantGuideRows.map(q => `
+          <div class="qg-row">
+            <span class="qg-name">${q.name}</span>
+            <div><div class="qg-bar-bg"><div class="qg-bar" style="width:${q.pct}%"></div></div>
+            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px">${q.desc}</div></div>
+            <span class="qg-pct">${q.pct}%</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="info-card">
+      <h3>Hardware Tips</h3>
+      <ul>
+        <li><strong>Apple Silicon</strong> is excellent for local LLMs due to unified memory — your full RAM is available for models, with high bandwidth.</li>
+        <li><strong>NVIDIA GPUs</strong> with 12+ GB VRAM can run 7-14B models at full speed. 24GB handles 34B models.</li>
+        <li><strong>AMD GPUs</strong> work via ROCm on Linux. macOS and Windows support is limited.</li>
+        <li><strong>CPU-only</strong> works but is 5-20x slower than GPU. Prioritize smaller, quantized models.</li>
+        <li><strong>RAM matters</strong> — you need enough to hold the full model in memory. 16 GB is the practical minimum for useful models.</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3>Quick Start Guide</h3>
+      <ul>
+        <li><strong>Step 1:</strong> Install Ollama — <code style="color:var(--emerald)">curl -fsSL https://ollama.com/install.sh | sh</code></li>
+        <li><strong>Step 2:</strong> Find your recommended model above and copy the command.</li>
+        <li><strong>Step 3:</strong> Paste in terminal — Ollama downloads and runs the model automatically.</li>
+        <li><strong>Step 4:</strong> Start chatting! Type your prompt and press Enter.</li>
+      </ul>
+      <p style="margin-top:10px">For a GUI experience, try <strong>LM Studio</strong> or <strong>Jan</strong> — both offer point-and-click model management with chat interfaces.</p>
+    </div>
+    <div class="info-card">
+      <h3>How Detection Works</h3>
+      <ul>
+        <li><strong>GPU:</strong> Detected via WebGL renderer string. May be blocked or masked in some browsers (especially Firefox).</li>
+        <li><strong>RAM:</strong> Uses navigator.deviceMemory API, which is capped at 8 GB for privacy. Manual override recommended.</li>
+        <li><strong>CPU:</strong> Reports logical cores via navigator.hardwareConcurrency.</li>
+        <li><strong>Speed estimates</strong> are based on memory bandwidth / model size. Real performance varies with CPU, thermals, and other factors.</li>
+        <li><strong>All detection runs locally</strong> in your browser. No data is sent to any server.</li>
+      </ul>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MANUAL OVERRIDE
+// ═══════════════════════════════════════════════════════════
+function setupOverride(hw) {
+  const gpuSelect = document.getElementById('ovGpu');
+
+  // Build GPU options grouped by brand
+  const brands = {};
+  for (const g of GPU_DB) {
+    const brand = g.name.split(' ')[0];
+    if (!brands[brand]) brands[brand] = [];
+    brands[brand].push(g);
+  }
+
+  let opts = '<option value="">No dedicated GPU (CPU only)</option>';
+  for (const [brand, gpus] of Object.entries(brands)) {
+    opts += `<optgroup label="${brand}">`;
+    for (const g of gpus) {
+      const sel = hw.gpu && hw.gpu.name === g.name ? 'selected' : '';
+      const info = g.unified ? `unified, ${g.bw} GB/s` : `${g.vram}GB, ${g.bw} GB/s`;
+      opts += `<option value="${g.name}" ${sel}>${g.name} (${info})</option>`;
+    }
+    opts += '</optgroup>';
+  }
+  gpuSelect.innerHTML = opts;
+
+  document.getElementById('ovRam').value = hw.ram || 16;
+  document.getElementById('ovCores').value = hw.cores || 8;
+  document.getElementById('ovPlatform').value = hw.platform || 'macos';
+}
+
+function applyOverride() {
+  const gpuName = document.getElementById('ovGpu').value;
+  const ram = parseInt(document.getElementById('ovRam').value) || 16;
+  const cores = parseInt(document.getElementById('ovCores').value) || 8;
+  const platform = document.getElementById('ovPlatform').value;
+
+  const hw = {
+    gpu: null, gpuRenderer: '', gpuVendor: '', gpuDetected: !!gpuName,
+    ram, ramDetected: true, cores, coresDetected: true, platform,
+    isAppleSilicon: false, isUnifiedMemory: false,
+    availableMemory: 8, gpuBandwidth: 0, gpuVram: 0,
+  };
+
+  if (gpuName) {
+    const match = GPU_DB.find(g => g.name === gpuName);
+    if (match) {
+      hw.gpu = match;
+      hw.gpuRenderer = match.name;
+      hw.isAppleSilicon = !!match.unified;
+      hw.isUnifiedMemory = !!match.unified;
+      hw.gpuVram = match.vram;
+      hw.gpuBandwidth = match.bw;
+    }
+  }
+
+  if (hw.isUnifiedMemory) {
+    hw.availableMemory = Math.max(ram - 4, ram * 0.7);
+  } else if (hw.gpu && hw.gpu.vram > 0) {
+    hw.availableMemory = hw.gpu.vram - 0.5;
+  } else {
+    hw.availableMemory = Math.max(ram - 4, ram * 0.6);
+  }
+
+  currentHw = hw;
+  renderHardware(hw);
+  currentResults = generateRecommendations(hw);
+  renderTopPicks(currentResults);
+  renderRecommendations(currentResults);
+  renderAgentStack();
+  prefillSubmit();
+  renderLeaderboard();
+  showToast('Hardware updated — recommendations refreshed');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EVENT HANDLERS & UTILITIES
+// ═══════════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function copyCmd(btn) {
+  const cmd = btn.dataset.cmd;
+  navigator.clipboard.writeText(cmd).then(() => {
+    showToast('Copied!');
+    btn.classList.add('copied');
+    btn.innerHTML = svgCheck;
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = svgCopy; }, 1500);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// AGENT-BY-TASK  ·  CROWDSOURCE  (localllm.guide additions)
+// ═══════════════════════════════════════════════════════════
+const HARNESSES = [
+  { id:'aider', name:'Aider', paradigm:'edit', tasks:['coding'], minParams:7, minQuality:6, mcp:false,
+    desc:'Git-native pair programmer — edits files and runs tests in your repo.',
+    install:['pip install aider-chat'],
+    run:['export OLLAMA_API_BASE=http://127.0.0.1:{port}','aider --model ollama_chat/{model}'],
+    note:'On small models add --edit-format whole for reliable edits.' },
+  { id:'pi', name:'Pi', paradigm:'json', tasks:['coding','general'], minParams:7, minQuality:6, mcp:false,
+    desc:'Tiny-prompt coding agent (4 tools). Extends via Agent Skills (no MCP); brave-search adds web.',
+    install:['npm install -g @earendil-works/pi-coding-agent'],
+    run:['# configure an Ollama provider, then:','pi --provider ollama --model {model}'],
+    note:'Lightest footprint — good when context budget is tight.' },
+  { id:'qwen-agent', name:'Qwen-Agent', paradigm:'hybrid', tasks:['data','coding','research'], minParams:7, minQuality:6, mcp:true, bestFamily:'Qwen',
+    desc:'Built for Qwen. Code Interpreter (analysis + charts), function calling, RAG, MCP.',
+    install:['pip install -U "qwen-agent[code_interpreter]"'],
+    run:['# Assistant(llm={\'model\':\'{model}\',','#   \'model_server\':\'http://127.0.0.1:{port}/v1\',\'api_key\':\'EMPTY\'})'],
+    note:'Strongest with Qwen models — it handles their tool templates for you.' },
+  { id:'smolagents', name:'smolagents', paradigm:'code', tasks:['data','research'], minParams:7, minQuality:6, mcp:false,
+    desc:'~1k-line CodeAct agent — writes & runs Python to do the task. Great for analytics.',
+    install:['pip install smolagents litellm'],
+    run:['from smolagents import CodeAgent, LiteLLMModel','m = LiteLLMModel("ollama_chat/{model}", api_base="http://127.0.0.1:{port}")','CodeAgent(tools=[], model=m, additional_authorized_imports=["pandas","matplotlib"]).run("...")'],
+    note:'Run it in a sandbox — it executes code.' },
+  { id:'open-interpreter', name:'Open Interpreter', paradigm:'code', tasks:['data','general'], minParams:7, minQuality:6, mcp:false,
+    desc:'Natural language → runs code on your machine / data. Turnkey.',
+    install:['pip install open-interpreter'],
+    run:['interpreter --model ollama/{model} --api_base http://127.0.0.1:{port}'],
+    note:'Eager execution — sandbox anything sensitive.' },
+  { id:'goose', name:'Goose', paradigm:'json', tasks:['general','coding','research'], minParams:8, minQuality:6, mcp:true,
+    desc:'Block’s agent with thousands of MCP extensions — add SQL / web / file tools without code.',
+    install:['# install from block.github.io/goose'],
+    run:['goose configure   # provider = Ollama, model = {model}','goose session'],
+    note:'Best when you want lots of pluggable tools via MCP.' },
+  { id:'open-webui', name:'Open WebUI', paradigm:'json', tasks:['general','research'], minParams:4, minQuality:4, mcp:true,
+    desc:'ChatGPT-style local UI over Ollama with tools, RAG and MCP. Friendliest for non-coders.',
+    install:['pip install open-webui'],
+    run:['open-webui serve   # → http://localhost:8080'],
+    note:'Great for RAG over your own documents.' },
+  { id:'anythingllm', name:'AnythingLLM', paradigm:'json', tasks:['research','general'], minParams:7, minQuality:6, mcp:true,
+    desc:'All-in-one RAG app: drop in documents, chat grounded in them. Connects to Ollama.',
+    install:['# download the desktop app from anythingllm.com'],
+    run:['# set LLM provider = Ollama, model = {model}'],
+    note:'Good for grounded research over local files.' },
+  { id:'cline', name:'Cline / Roo Code', paradigm:'json', tasks:['coding'], minParams:8, minQuality:6, mcp:true,
+    desc:'VS Code agent with per-step approval — a safety net for smaller models.',
+    install:['# install the Cline extension in VS Code'],
+    run:['# set API provider = Ollama, model = {model}'],
+    note:'Approve each step; good for weaker local models.' },
+  { id:'browser-use', name:'browser-use', paradigm:'code', tasks:['computer-use'], minParams:32, minQuality:8, mcp:false,
+    desc:'Drives a real browser from natural language. Needs a strong model.',
+    install:['pip install browser-use','playwright install chromium'],
+    run:['# point the agent at your local OpenAI endpoint with model {model}'],
+    note:'Computer-use is hard locally — expect ≥32B for usable results.' },
+];
+
+const TASK_META = {
+  coding:         { label:'Coding',            strength:'coding',    blurb:'Read a repo, edit files, run tests.' },
+  data:           { label:'Data analysis',     strength:'coding',    blurb:'Load, transform, chart, interpret — code is the action.' },
+  research:       { label:'Research / RAG',    strength:'reasoning', blurb:'Search, read, ground answers in your sources.' },
+  general:        { label:'General assistant', strength:'chat',      blurb:'Everyday Q&A, tools and errands.' },
+  'computer-use': { label:'Computer use',      strength:'vision',    blurb:'Drive a browser or OS from the screen.' },
+};
+const PARADIGM_LABEL = { code:'code-as-action', json:'tool-calling', hybrid:'hybrid', edit:'diff-edit' };
+const OLLAMA_PORT = 11434;
+
+let currentTask = 'coding';
+let REPORTS = [];
+let lbTask = 'all', lbMineOnly = false;
+
+// copy-button store (handles multi-line commands safely)
+let _copyId = 0; const COPY_STORE = {};
+function copyChip(text){ const id='ck'+(_copyId++); COPY_STORE[id]=text; return `<button class="copy-btn" data-copy="${id}" title="Copy">${svgCopy}</button>`; }
+function bindCopies(root){
+  root.querySelectorAll('.copy-btn[data-copy]').forEach(btn=>btn.addEventListener('click',()=>{
+    const text = COPY_STORE[btn.dataset.copy] || '';
+    navigator.clipboard.writeText(text).then(()=>{ showToast('Copied!'); btn.classList.add('copied'); btn.innerHTML=svgCheck; setTimeout(()=>{btn.classList.remove('copied'); btn.innerHTML=svgCopy;},1500); });
+  }));
+}
+function tmpl(s, model){ return s.split('{model}').join(model).split('{port}').join(OLLAMA_PORT); }
+
+function pickModelForTask(task){
+  const strength = TASK_META[task].strength;
+  const runnable = currentResults.filter(r => r.tier==='excellent' || r.tier==='good');
+  const pool = runnable.length ? runnable : currentResults.filter(r=>r.tier==='possible');
+  const withStrength = pool.filter(r => r.model.strengths.includes(strength));
+  const base = withStrength.length ? withStrength : pool;
+  // Favour task specialists: a model that lists this strength first (or is narrowly focused)
+  // beats a slightly-smarter generalist, so each task surfaces a genuinely fitting model.
+  const score = (r) => {
+    let s = r.compositeScore;                                   // already balances quality × speed
+    if (r.model.strengths[0] === strength) s *= 1.12;           // specialist (strength listed first)
+    else if (r.model.strengths.length <= 2) s *= 1.08;          // narrowly focused on this strength
+    return s;
+  };
+  return base.slice().sort((a,b)=> score(b) - score(a) || b.bestTokSec - a.bestTokSec)[0] || null;
+}
+function pickRuntime(){
+  if (currentHw.platform==='macos') return { name:'Ollama', install:'brew install ollama && ollama serve', extra:'On Apple Silicon, MLX (mlx_lm.server) decodes ~20–30% faster if you want it.' };
+  if (currentHw.platform==='linux') return { name:'Ollama', install:'curl -fsSL https://ollama.com/install.sh | sh\nollama serve', extra:'' };
+  return { name:'Ollama', install:'# install from ollama.com, then:\nollama serve', extra:'LM Studio is a no-terminal alternative.' };
+}
+function rankHarnesses(task, modelRes){
+  const params = modelRes ? modelRes.model.params : 0;
+  const quality = modelRes ? modelRes.model.quality : 0;
+  const family = modelRes ? modelRes.model.family : '';
+  return HARNESSES.filter(h => h.tasks.includes(task)).map(h=>{
+    const fits = params >= h.minParams && quality >= h.minQuality;
+    // fits is the dominant gate; a harness built *for this task* (task listed first) wins next;
+    // model-family affinity is only a light nudge so it can't override task suitability.
+    const score = (fits ? 100 : 0)
+      + (h.tasks[0] === task ? 20 : 0)
+      + (h.bestFamily === family ? 6 : 0)
+      + (32 - h.minParams) * 0.1;
+    return { h, fits, score };
+  }).sort((a,b)=> b.score - a.score);
+}
+function machineClassKey(m){ if(!m) return '?'; if(m.chip) return m.chip; if(m.gpu) return m.gpu; return (m.ram_gb||'?')+'GB'; }
+function machineMatches(r, hw){
+  const rm = r.machine||{};
+  if (hw.gpu){
+    if (hw.gpu.unified && rm.chip && rm.chip.toLowerCase().includes(hw.gpu.name.toLowerCase())) return true;
+    if (!hw.gpu.unified && rm.gpu){ const key=hw.gpu.name.replace(/^NVIDIA |^AMD |^Intel /,'').toLowerCase(); if(rm.gpu.toLowerCase().includes(key)) return true; }
+  }
+  if (rm.ram_gb && hw.ram && Math.abs(rm.ram_gb - hw.ram) <= 8) return true;
+  return false;
+}
+function crowdForTask(task){
+  if (!REPORTS.length) return null;
+  const rows = REPORTS.filter(r => r.task===task && machineMatches(r, currentHw));
+  if (!rows.length) return null;
+  const byH={}; rows.forEach(r=>{const k=(r.harness&&r.harness.name)||'?'; (byH[k]=byH[k]||[]).push(r);});
+  let bestName=null,bestN=0; for(const [k,v] of Object.entries(byH)) if(v.length>bestN){bestN=v.length;bestName=k;}
+  const tps = rows.map(r=>r.metrics&&r.metrics.decode_tok_s).filter(x=>typeof x==='number').sort((a,b)=>a-b);
+  const median = tps.length ? tps[Math.floor(tps.length/2)] : null;
+  return { n:rows.length, bestName, median };
+}
+
+function renderAgentStack(){
+  const el = document.getElementById('agentStack'); if(!el) return;
+  const task = currentTask;
+  const modelRes = pickModelForTask(task);
+  if(!modelRes){ el.innerHTML = `<div class="stack-card"><p style="color:var(--text-muted)">No model fits your current hardware for this task. Try Manual Override with more RAM.</p></div>`; return; }
+  const runtime = pickRuntime();
+  const ranked = rankHarnesses(task, modelRes);
+  const primary = ranked[0]; const alts = ranked.slice(1,5);
+  const m = modelRes.model;
+  const tag = m.ollama || m.id || m.name;
+  const tps = modelRes.bestTokSec>=10?Math.round(modelRes.bestTokSec):modelRes.bestTokSec.toFixed(1);
+  const h = primary ? primary.h : null;
+  const modelCmd = m.ollama ? `ollama pull ${m.ollama}` : '';
+  const harnessCmd = h ? [...h.install, ...h.run].map(c=>tmpl(c, tag)).join('\n') : '';
+
+  let warnHtml='';
+  if (h && !primary.fits) warnHtml = `<div class="stack-warn">⚠️ <div><strong>${h.name}</strong> works best with a stronger model than your hardware runs well (needs ~${h.minParams}B+). Expect rough edges — scope the task down, bump your RAM tier, or route the hard parts to a cloud model.</div></div>`;
+  else if (task==='computer-use') warnHtml = `<div class="stack-warn">⚠️ <div>Computer-use is the hardest task for a local model. Below ~32B it's unreliable — treat this as experimental.</div></div>`;
+
+  const crowd = crowdForTask(task);
+  const crowdHtml = crowd ? `<div class="crowd-note">📈 ${crowd.n} community result${crowd.n>1?'s':''} on machines like yours${crowd.bestName?` — most reach for <strong style="color:inherit">${crowd.bestName}</strong>`:''}${crowd.median?` · median ${crowd.median} tok/s`:''}.</div>` : '';
+
+  el.innerHTML = `
+    <div class="stack-card">
+      <div class="stack-flow">
+        <div class="stack-step">
+          <div class="stack-kicker">① Model</div>
+          <div class="stack-name">${m.name}</div>
+          <div class="stack-meta">${TASK_META[task].blurb} Best fit for your hardware at <strong>~${tps} tok/s</strong>${modelRes.bestQuant?` · ${modelRes.bestQuant.key}`:''}.</div>
+          ${modelCmd?`<div class="stack-cmd"><code>${modelCmd}</code>${copyChip(modelCmd)}</div>`:''}
+        </div>
+        <div class="stack-step">
+          <div class="stack-kicker">② Runtime</div>
+          <div class="stack-name">${runtime.name}</div>
+          <div class="stack-meta">Serves the model on an OpenAI-compatible API at <code>localhost:${OLLAMA_PORT}</code>.${runtime.extra?` ${runtime.extra}`:''}</div>
+          <div class="stack-cmd"><code>${runtime.install}</code>${copyChip(runtime.install)}</div>
+        </div>
+        <div class="stack-step">
+          <div class="stack-kicker">③ Agent</div>
+          <div class="stack-name">${h?h.name:'—'}</div>
+          <div class="stack-meta">${h?h.desc:'No agent matches this task yet.'}</div>
+          ${h?`<div class="stack-tagrow"><span class="tag tag-${h.paradigm==='code'?'coding':'chat'}">${PARADIGM_LABEL[h.paradigm]}</span>${h.mcp?'<span class="tag tag-rag">MCP</span>':'<span class="tag tag-fast">no-MCP</span>'}</div>`:''}
+          ${harnessCmd?`<div class="stack-cmd"><code>${harnessCmd}</code>${copyChip(harnessCmd)}</div>`:''}
+          ${h&&h.note?`<div class="stack-note">${tmpl(h.note, tag)}</div>`:''}
+        </div>
+      </div>
+      ${warnHtml}
+      ${crowdHtml}
+      ${alts.length?`<div class="stack-alts"><div class="stack-alts-label">Other agents for ${TASK_META[task].label.toLowerCase()}</div><div class="alt-grid">${alts.map(a=>`<div class="alt-card"><div class="alt-name">${a.h.name}${a.fits?'':' <span style="color:var(--amber);font-size:0.68rem;font-weight:600">needs bigger model</span>'}</div><div class="alt-desc">${a.h.desc}</div></div>`).join('')}</div></div>`:''}
+    </div>`;
+  bindCopies(el);
+}
+
+function renderLeaderboard(){
+  const t = document.getElementById('lbTable'); if(!t) return;
+  let rows = REPORTS.slice();
+  if (lbTask!=='all') rows = rows.filter(r=>r.task===lbTask);
+  if (lbMineOnly) rows = rows.filter(r=>machineMatches(r,currentHw));
+  rows.sort((a,b)=>((b.metrics&&b.metrics.decode_tok_s)||0)-((a.metrics&&a.metrics.decode_tok_s)||0));
+  if(!rows.length){ t.innerHTML = `<tbody><tr><td class="lb-empty">No results yet${lbMineOnly?' for machines like yours':''}. Be the first — add yours below. 👇</td></tr></tbody>`; return; }
+  const head = `<thead><tr><th>Machine</th><th>Model</th><th>Runtime</th><th>Task</th><th>Agent</th><th>Decode</th><th>Success</th><th>Source</th></tr></thead>`;
+  const body = rows.map(r=>{
+    const mine = machineMatches(r,currentHw);
+    const s = (r.metrics&&r.metrics.success)||0;
+    const stars = '★'.repeat(s)+'☆'.repeat(5-s);
+    const src = (r.source&&r.source.x_url) ? `<a class="lb-src" href="${r.source.x_url}" target="_blank" rel="noopener">@${r.source.by||'link'}</a>` : ((r.source&&r.source.by)?r.source.by:'—');
+    return `<tr class="${mine?'lb-mine':''}">
+      <td class="lb-machine">${(r.machine&&r.machine.label)||machineClassKey(r.machine)}${r.example?'<span class="lb-badge-ex">example</span>':''}</td>
+      <td>${(r.model&&r.model.id)||'?'}${(r.model&&r.model.quant)?` <span style="color:var(--text-muted)">${r.model.quant}</span>`:''}</td>
+      <td>${(r.runtime&&r.runtime.name)||'?'}</td>
+      <td>${TASK_META[r.task]?TASK_META[r.task].label:r.task}</td>
+      <td>${(r.harness&&r.harness.name)||'—'}</td>
+      <td class="lb-tps">${(r.metrics&&r.metrics.decode_tok_s!=null)?r.metrics.decode_tok_s+' tok/s':'—'}</td>
+      <td class="lb-stars" title="${s}/5">${stars}</td>
+      <td>${src}</td>
+    </tr>`;
+  }).join('');
+  t.innerHTML = head + '<tbody>'+body+'</tbody>';
+}
+async function loadReports(){
+  try{ const res = await fetch('data/reports.json', {cache:'no-store'}); if(!res.ok) throw 0; REPORTS = await res.json(); }
+  catch(e){ REPORTS = []; }
+  renderLeaderboard(); renderAgentStack();
+}
+
+function prefillSubmit(){
+  const hw = currentHw; const set=(id,v)=>{const e=document.getElementById(id); if(e&&v!=null&&v!=='') e.value=v;};
+  set('sbMachine', hw.gpu? (hw.gpu.unified? hw.gpu.name+' / '+(hw.ram||'?')+'GB' : hw.gpu.name) : '');
+  set('sbRam', hw.ram||16);
+  set('sbGpu', hw.gpu? hw.gpu.name : (hw.gpuRenderer||''));
+  set('sbOs', hw.platform||'macos');
+  const top = pickModelForTask(currentTask); if(top) set('sbModel', top.model.ollama||top.model.id);
+  set('sbTask', currentTask);
+}
+function buildReport(){
+  const v=id=>{const e=document.getElementById(id); return e?e.value.trim():'';};
+  const num=id=>{const n=parseFloat(v(id)); return isNaN(n)?null:n;};
+  return {
+    machine:{ label:v('sbMachine')||null, chip:(currentHw.gpu&&currentHw.gpu.unified)?currentHw.gpu.name:null, ram_gb:num('sbRam'), gpu:v('sbGpu')||null, os:v('sbOs')||null },
+    runtime:{ name:v('sbRuntime')||'Ollama' },
+    model:{ id:v('sbModel'), quant:v('sbQuant')||'Q4_K_M' },
+    task:v('sbTask'),
+    harness:{ name:v('sbHarness') },
+    metrics:{ decode_tok_s:num('sbTps'), success:parseInt(v('sbSuccess'))||null, notes:v('sbNotes')||null },
+    source:{ by:v('sbBy')||null, x_url:v('sbX')||null, date:new Date().toISOString().slice(0,10) }
+  };
+}
+function onGenReport(){
+  const rep = buildReport();
+  if(!rep.model.id || !rep.harness.name || rep.metrics.decode_tok_s==null){ showToast('Add at least model, agent, and tok/s'); }
+  const json = JSON.stringify(rep, null, 2);
+  document.getElementById('submitJsonText').textContent = json;
+  document.getElementById('submitJson').classList.add('show');
+  ['copyJson','openPR','shareX'].forEach(id=>{const e=document.getElementById(id); if(e) e.style.display='inline-flex';});
+  document.getElementById('openPR').href = 'https://github.com/swkpku/localllm.guide/edit/main/data/reports.json';
+  const tps = rep.metrics.decode_tok_s!=null? rep.metrics.decode_tok_s+' tok/s':'';
+  const txt = `Running ${rep.model.id} (${rep.model.quant}) on ${rep.machine.label||rep.machine.gpu||'my machine'} for ${rep.task}${tps?' — '+tps:''}${rep.harness.name?' via '+rep.harness.name:''}. #localllm`;
+  document.getElementById('shareX').href = 'https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent('https://localllm.guide');
+  showToast('Result ready — copy it into a pull request');
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Detect hardware
+  currentHw = detectHardware();
+  renderHardware(currentHw);
+  setupOverride(currentHw);
+
+  // Generate recommendations
+  currentResults = generateRecommendations(currentHw);
+  renderTopPicks(currentResults);
+  renderRecommendations(currentResults);
+
+  // Render static sections
+  renderEngines();
+  renderInfo();
+
+  // Override panel toggle
+  document.getElementById('overrideBtn').addEventListener('click', () => {
+    document.getElementById('overridePanel').classList.toggle('open');
+  });
+
+  // Apply override
+  document.getElementById('applyOverride').addEventListener('click', applyOverride);
+
+  // Browse All toggle
+  document.getElementById('browseAllBtn').addEventListener('click', () => {
+    const section = document.getElementById('allModelsSection');
+    const btn = document.getElementById('browseAllBtn');
+    section.classList.toggle('open');
+    btn.classList.toggle('open');
+  });
+
+  // Filter pills
+  document.querySelectorAll('.filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      currentFilter = pill.dataset.filter;
+      renderRecommendations(currentResults);
+    });
+  });
+
+  // Sort
+  document.getElementById('sortSelect').addEventListener('change', e => {
+    currentSort = e.target.value;
+    renderRecommendations(currentResults);
+  });
+
+  // ── localllm.guide: agent-by-task + crowdsource ──
+  renderAgentStack();
+  prefillSubmit();
+  loadReports();
+  document.querySelectorAll('.task-pill').forEach(p => p.addEventListener('click', () => {
+    document.querySelectorAll('.task-pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active'); currentTask = p.dataset.task; renderAgentStack(); prefillSubmit();
+  }));
+  document.querySelectorAll('[data-lbtask]').forEach(p => p.addEventListener('click', () => {
+    document.querySelectorAll('[data-lbtask]').forEach(x => x.classList.remove('active'));
+    p.classList.add('active'); lbTask = p.dataset.lbtask; renderLeaderboard();
+  }));
+  const mineCb = document.getElementById('lbMineOnly');
+  if (mineCb) mineCb.addEventListener('change', () => { lbMineOnly = mineCb.checked; renderLeaderboard(); });
+  const genBtn = document.getElementById('genReport');
+  if (genBtn) genBtn.addEventListener('click', onGenReport);
+  const copyJsonBtn = document.getElementById('copyJson');
+  if (copyJsonBtn) copyJsonBtn.addEventListener('click', () => navigator.clipboard.writeText(document.getElementById('submitJsonText').textContent).then(()=>showToast('JSON copied!')));
+});
+</script>
+</body>
+</html>
