@@ -38,6 +38,35 @@
       --font-body: 'Plus Jakarta Sans', sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
     }
+    :root { color-scheme: light; }
+
+    /* ── Dark theme: same variables, flipped. Accents are brightened so they read on dark. ── */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-deep: #0a0e14;
+      --bg-base: #0f141b;
+      --bg-surface: #141a22;
+      --bg-raised: #1b222c;
+      --bg-hover: #232b36;
+      --border: rgba(255,255,255,0.10);
+      --border-hover: rgba(255,255,255,0.22);
+      --text-primary: #f3f5f8;
+      --text-secondary: #aab2bf;
+      --text-muted: #6f7884;
+      --cyan: #22d3ee;
+      --cyan-dim: rgba(34,211,238,0.13);
+      --amber: #fbbf24;
+      --amber-dim: rgba(251,191,36,0.13);
+      --emerald: #34d399;
+      --emerald-dim: rgba(52,211,153,0.13);
+      --red: #f87171;
+      --red-dim: rgba(248,113,113,0.13);
+      --purple: #a78bfa;
+      --pink: #f472b6;
+      --blue: #60a5fa;
+      --teal: #2dd4bf;
+      --orange: #fb923c;
+    }
 
     html { scroll-behavior: smooth; }
 
@@ -90,10 +119,23 @@
       display: inline-block;
     }
     header .site-name .dot { color: var(--cyan); }
+    .theme-toggle {
+      position: fixed; top: 16px; right: 16px; z-index: 50;
+      width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .theme-toggle:hover { color: var(--text-primary); border-color: var(--border-hover); background: var(--bg-hover); }
+    .theme-toggle svg { width: 18px; height: 18px; }
+    .theme-toggle .icon-sun { display: none; }
+    .theme-toggle .icon-moon { display: block; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
     header h1 {
       font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 5vw, 3.6rem);
       letter-spacing: -1px; line-height: 1.1; margin-bottom: 16px;
-      background: linear-gradient(135deg, #111827 0%, var(--cyan) 100%);
+      background: linear-gradient(135deg, var(--text-primary) 0%, var(--cyan) 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
       background-clip: text;
     }
@@ -220,6 +262,33 @@
       font-weight: 600; transition: opacity 0.2s;
     }
     .override-apply:hover { opacity: 0.85; }
+    .override-reset {
+      margin-top: 16px; margin-left: 10px; font-family: var(--font-mono); font-size: 12px;
+      background: none; color: var(--text-muted); border: 1px solid var(--border);
+      padding: 10px 18px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+    }
+    .override-reset:hover { color: var(--text-primary); border-color: var(--text-muted); }
+
+    /* ── RAM helper: get the single most important number right ── */
+    .ram-helper {
+      margin-top: 18px; padding: 14px 16px; border-radius: 10px;
+      background: var(--amber-dim); border: 1px solid rgba(180,83,9,0.18);
+    }
+    .ram-helper .rh-head { font-size: 0.84rem; color: var(--amber); margin-bottom: 10px; line-height: 1.5; }
+    .ram-helper .rh-label { display: block; font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 6px; }
+    .ram-helper .rh-cmd {
+      display: flex; align-items: center; gap: 8px; background: var(--bg-raised);
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+    }
+    .ram-helper .rh-cmd code {
+      font-family: var(--font-mono); font-size: 0.8rem; color: var(--emerald);
+      flex: 1; overflow-x: auto; white-space: nowrap;
+    }
+    .cmd-note { font-size: 0.76rem; color: var(--amber); margin-top: 6px; line-height: 1.5; }
+    .cmd-note code {
+      font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary);
+      background: var(--bg-raised); padding: 1px 5px; border-radius: 4px;
+    }
 
     /* ── Filters ── */
     .filter-bar {
@@ -659,6 +728,18 @@
     .submit-json.show { display:block; }
     .submit-json pre { font-family:var(--font-mono); font-size:0.78rem; color:#9fe6c4; white-space:pre; margin:0; }
   </style>
+  <script>
+    // Set theme before first paint to avoid a flash: saved choice, else OS preference.
+    (function () {
+      try {
+        var t = localStorage.getItem('llmguide.theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
 
@@ -666,11 +747,15 @@
 <div class="bg-glow"></div>
 
 <header>
+  <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light / dark theme" title="Toggle light / dark theme">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+  </button>
   <div class="site-name">local<span class="dot">llm</span>.guide</div>
   <h1>Private AI is easier than you think.</h1>
   <p>Detect your hardware, discover which AI models you can run locally, and get started with one command. No cloud. No subscription. Just your machine.</p>
   <div class="social-proof">
-    <span class="proof-stat">🦙 <strong>48 models</strong> tested</span>
+    <span class="proof-stat">🦙 <strong><span id="modelCountStat">28</span> models</strong> ranked</span>
     <span class="proof-stat">🖥️ <strong>70+ GPUs</strong> supported</span>
     <span class="proof-stat">⚡ <strong>100% free</strong> &amp; open source</span>
   </div>
@@ -690,8 +775,8 @@
           <select id="ovGpu"></select>
         </div>
         <div class="field">
-          <label>System RAM (GB)</label>
-          <input type="number" id="ovRam" min="2" max="512" value="16">
+          <label>System RAM (GB) ★ most important</label>
+          <input type="number" id="ovRam" min="2" max="2048" value="16">
         </div>
         <div class="field">
           <label>CPU Cores</label>
@@ -706,7 +791,9 @@
           </select>
         </div>
       </div>
+      <div class="ram-helper" id="ramHelper"></div>
       <button class="override-apply" id="applyOverride">Apply &amp; Re-scan</button>
+      <button class="override-reset" id="resetOverride" type="button">Reset to auto-detect</button>
     </div>
   </section>
 
@@ -910,270 +997,182 @@ const GPU_DB = [
 // ═══════════════════════════════════════════════════════════
 // DATA: QUANTIZATION LEVELS
 // ═══════════════════════════════════════════════════════════
+// bpp = EFFECTIVE bits-per-weight (whole-file average), not the nominal block budget — this is
+// what actually determines file size & RAM. Numbers triangulated from llama.cpp's own quantize
+// tables (Llama-3.1-8B) and the Artefact2 Mistral-7B gist. quality = perceptual fraction of
+// full-precision (≈ from KL-div / perplexity deltas). IQ "i-quants" beat K-quants at low bpw,
+// so a bigger model at IQ3 can fit — and out-think — a smaller model at Q5 in the same RAM.
 const QUANTS = {
-  'Q3_K_M': { bpp:3.5, quality:0.75, label:'Q3_K_M' },
-  'Q4_K_M': { bpp:4.5, quality:0.87, label:'Q4_K_M' },
-  'Q5_K_M': { bpp:5.5, quality:0.92, label:'Q5_K_M' },
-  'Q6_K':   { bpp:6.5, quality:0.96, label:'Q6_K' },
-  'Q8_0':   { bpp:8.0, quality:0.99, label:'Q8_0' },
-  'FP16':   { bpp:16.0, quality:1.0, label:'FP16' },
+  'IQ2_XXS': { bpp:2.20, quality:0.55, label:'IQ2_XXS', note:'extreme squeeze — noticeably degraded' },
+  'IQ2_M':   { bpp:2.76, quality:0.63, label:'IQ2_M',   note:'fits big models in tiny RAM, quality drops' },
+  'Q2_K':    { bpp:3.10, quality:0.67, label:'Q2_K',    note:'aggressive — last resort' },
+  'IQ3_XXS': { bpp:3.21, quality:0.74, label:'IQ3_XXS', note:'i-quant, beats Q3 at this size' },
+  'Q3_K_M':  { bpp:3.95, quality:0.81, label:'Q3_K_M',  note:'usable, some quality loss' },
+  'IQ4_XS':  { bpp:4.30, quality:0.91, label:'IQ4_XS',  note:'≈Q4 quality, ~0.5 GB/B smaller' },
+  'Q4_K_M':  { bpp:4.85, quality:0.94, label:'Q4_K_M',  note:'sweet spot — Ollama default' },
+  'Q5_K_M':  { bpp:5.68, quality:0.965, label:'Q5_K_M', note:'better, diminishing returns' },
+  'Q6_K':    { bpp:6.56, quality:0.985, label:'Q6_K',   note:'near-lossless' },
+  'Q8_0':    { bpp:8.50, quality:0.997, label:'Q8_0',   note:'effectively lossless' },
 };
-const QUANT_ORDER = ['FP16','Q8_0','Q6_K','Q5_K_M','Q4_K_M','Q3_K_M'];
+// Highest quality first, so "first that fits" walks down to the best quant the RAM allows.
+const QUANT_ORDER = ['Q8_0','Q6_K','Q5_K_M','Q4_K_M','IQ4_XS','Q3_K_M','IQ3_XXS','Q2_K','IQ2_M','IQ2_XXS'];
 
 // ═══════════════════════════════════════════════════════════
 // DATA: MODEL DATABASE
 // ═══════════════════════════════════════════════════════════
 const MODELS = [
-  // ── Tiny (0.5-1.7B): Basic tasks, fast, limited reasoning ──
-  {
-    id:'qwen25-05b', name:'Qwen 2.5 0.5B', family:'Qwen', params:0.5,
-    desc:'Extremely compact model for edge devices and basic tasks.',
-    strengths:['chat','fast','multilingual'], ctx:32768, ollama:'qwen2.5:0.5b', quality:2
-  },
+  // ── Tiny (1-4B): edge / laptops, 4-8 GB ──
   {
     id:'llama32-1b', name:'Llama 3.2 1B', family:'Llama', params:1.0,
-    desc:'Meta\'s tiny model. Good for simple instructions and text classification.',
+    desc:'Meta\'s tiny model. Simple instructions, classification, on-device tasks.',
     strengths:['chat','fast'], ctx:128000, ollama:'llama3.2:1b', quality:3
   },
   {
-    id:'tinyllama', name:'TinyLlama 1.1B', family:'TinyLlama', params:1.1,
-    desc:'Ultra-compact model trained on 3T tokens. Great for experimentation.',
-    strengths:['chat','fast'], ctx:2048, ollama:'tinyllama', quality:2
+    id:'gemma4-e2b', name:'Gemma 4 E2B', family:'Gemma', params:2.3,
+    desc:'Google\'s edge multimodal (text+image+audio) at ~2B effective. Tiny but tool-capable.',
+    strengths:['chat','vision','fast'], ctx:128000, ollama:'gemma4:e2b', quality:4
   },
   {
-    id:'qwen25-15b', name:'Qwen 2.5 1.5B', family:'Qwen', params:1.5,
-    desc:'Small but has basic multilingual support and simple coding ability.',
-    strengths:['chat','fast','multilingual','coding'], ctx:32768, ollama:'qwen2.5:1.5b', quality:3
+    id:'qwen35-2b', name:'Qwen 3.5 2B', family:'Qwen', params:2.0,
+    desc:'Compact multilingual chat with 256K context. A capable ultra-light assistant.',
+    strengths:['chat','multilingual','fast'], ctx:262144, ollama:'qwen3.5:2b', quality:4
   },
   {
-    id:'smollm2', name:'SmolLM2 1.7B', family:'SmolLM', params:1.7,
-    desc:'HuggingFace\'s efficient small model. Fast and resource-friendly.',
-    strengths:['chat','fast'], ctx:8192, ollama:'smollm2:1.7b', quality:3
+    id:'granite4-3b', name:'Granite 4 3B', family:'Granite', params:3.0,
+    desc:'IBM\'s efficient model with strong instruction-following and tool calls. RAG-friendly.',
+    strengths:['chat','rag','fast'], ctx:128000, ollama:'granite4:3b', quality:4
   },
   {
-    id:'gemma3-1b', name:'Gemma 3 1B', family:'Gemma', params:1.0,
-    desc:'Google\'s latest tiny model. Great for edge devices and fast inference.',
-    strengths:['chat','fast'], ctx:32768, ollama:'gemma3:1b', quality:3
-  },
-  // ── Small (2-4B): Simple conversations, light tasks ──
-  {
-    id:'gemma2-2b', name:'Gemma 2 2B', family:'Gemma', params:2.6,
-    desc:'Google\'s compact model. Best-in-class for its tiny size.',
-    strengths:['chat','fast'], ctx:8192, ollama:'gemma2:2b', quality:3
+    id:'qwen35-4b', name:'Qwen 3.5 4B', family:'Qwen', params:4.0,
+    desc:'Small multimodal all-rounder. Punchy for its size, with 256K context.',
+    strengths:['chat','coding','multilingual','fast'], ctx:262144, ollama:'qwen3.5:4b', quality:5
   },
   {
-    id:'llama32-3b', name:'Llama 3.2 3B', family:'Llama', params:3.0,
-    desc:'Small model from Meta. Decent for simple conversations and summarization.',
-    strengths:['chat','fast'], ctx:128000, ollama:'llama3.2:3b', quality:4
+    id:'gemma4-e4b', name:'Gemma 4 E4B', family:'Gemma', params:4.5,
+    desc:'Edge multimodal (text+image+audio) at ~4.5B effective. Best tiny vision model.',
+    strengths:['chat','vision','reasoning','fast'], ctx:128000, ollama:'gemma4:e4b', quality:5
   },
   {
-    id:'qwen25-3b', name:'Qwen 2.5 3B', family:'Qwen', params:3.0,
-    desc:'Small model with basic coding and multilingual capabilities.',
-    strengths:['chat','coding','multilingual','fast'], ctx:32768, ollama:'qwen2.5:3b', quality:4
+    id:'phi4-mini', name:'Phi-4 Mini', family:'Phi', params:3.8,
+    desc:'Microsoft\'s small reasoner. Strong math/logic that runs on a 4 GB GPU.',
+    strengths:['reasoning','math','coding','chat'], ctx:128000, ollama:'phi4-mini', quality:5
   },
+
+  // ── Small (7-9B): the "first model" sweet spot, 8-12 GB ──
   {
-    id:'phi35-mini', name:'Phi-3.5 Mini', family:'Phi', params:3.8,
-    desc:'Microsoft\'s small model. Good reasoning for its size, but still limited.',
-    strengths:['reasoning','math','coding','chat'], ctx:128000, ollama:'phi3.5', quality:5
-  },
-  {
-    id:'gemma3-4b', name:'Gemma 3 4B', family:'Gemma', params:4.0,
-    desc:'Compact Gemma 3 with vision support. Decent for light tasks.',
-    strengths:['chat','vision','fast'], ctx:128000, ollama:'gemma3:4b', quality:5
-  },
-  // ── Medium (7-12B): Solid everyday use, moderate reasoning ──
-  {
-    id:'mistral-7b', name:'Mistral 7B v0.3', family:'Mistral', params:7.3,
-    desc:'The model that proved small can be mighty. Efficient and fast.',
-    strengths:['chat','fast'], ctx:32768, ollama:'mistral', quality:5
+    id:'qwen35-9b', name:'Qwen 3.5 9B', family:'Qwen', params:9.0,
+    desc:'Best all-round small model — chat, RAG, multilingual, multimodal, 256K context.',
+    strengths:['chat','coding','reasoning','multilingual','vision'], ctx:262144, ollama:'qwen3.5:9b', quality:6
   },
   {
     id:'llama31-8b', name:'Llama 3.1 8B', family:'Llama', params:8.0,
-    desc:'Meta\'s workhorse model. Good all-rounder for chat, basic coding, and reasoning.',
+    desc:'The most widely-supported baseline. Reliable all-rounder with the broadest tooling.',
     strengths:['chat','coding','reasoning','creative'], ctx:128000, ollama:'llama3.1:8b', quality:6
   },
   {
-    id:'gemma2-9b', name:'Gemma 2 9B', family:'Gemma', params:9.2,
-    desc:'Punches above its weight. One of the best 7-9B models available.',
-    strengths:['chat','reasoning','coding'], ctx:8192, ollama:'gemma2:9b', quality:6
-  },
-  {
-    id:'qwen25-7b', name:'Qwen 2.5 7B', family:'Qwen', params:7.6,
-    desc:'Good multilingual model with decent coding. Solid at 7B.',
-    strengths:['chat','coding','multilingual','reasoning'], ctx:32768, ollama:'qwen2.5:7b', quality:6
-  },
-  {
-    id:'qwen25-coder-7b', name:'Qwen 2.5 Coder 7B', family:'Qwen', params:7.6,
-    desc:'Coding-focused 7B. Decent across many programming languages.',
-    strengths:['coding'], ctx:32768, ollama:'qwen2.5-coder:7b', quality:6
-  },
-  {
-    id:'qwen3-8b', name:'Qwen 3 8B', family:'Qwen', params:8.0,
-    desc:'Latest Qwen with hybrid thinking — toggleable chain-of-thought reasoning.',
-    strengths:['chat','coding','reasoning','multilingual'], ctx:128000, ollama:'qwen3:8b', quality:6
-  },
-  {
     id:'deepseek-r1-8b', name:'DeepSeek-R1 8B', family:'DeepSeek', params:8.0,
-    desc:'Distilled reasoning model (Llama-based). Chain-of-thought at small scale.',
+    desc:'Distilled reasoning (R1-0528, Qwen3 base). Step-by-step thinking at small scale.',
     strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:8b', quality:6
   },
+
+  // ── gpt-oss: MoE that fits small but reasons big ──
   {
-    id:'llama32-11b-vision', name:'Llama 3.2 11B Vision', family:'Llama', params:11.0,
-    desc:'Meta\'s multimodal model. Understands images alongside text for visual Q&A.',
-    strengths:['chat','vision','reasoning'], ctx:128000, ollama:'llama3.2-vision:11b', quality:6
+    id:'gpt-oss-20b', name:'gpt-oss 20B', family:'OpenAI', params:21.0,
+    desc:'OpenAI\'s open MoE (~3.6B active), native MXFP4 — fits ~16 GB, reasons near o3-mini. Adjustable reasoning effort, strong agentic/tool use.',
+    strengths:['reasoning','coding','chat'], ctx:128000, ollama:'gpt-oss:20b', quality:7, moe:true, activeParams:3.6, mxfp4:true
+  },
+
+  // ── Medium (12-15B): 12-16 GB ──
+  {
+    id:'gemma4-12b', name:'Gemma 4 12B', family:'Gemma', params:12.0,
+    desc:'Best multimodal medium model. Strong general chat + vision, tool calling, 128K context.',
+    strengths:['chat','reasoning','coding','vision','creative'], ctx:128000, ollama:'gemma4:12b', quality:7
   },
   {
-    id:'mistral-nemo', name:'Mistral Nemo 12B', family:'Mistral', params:12.2,
-    desc:'Strong mid-range model with 128K context. Good all-rounder.',
-    strengths:['chat','coding','reasoning','multilingual'], ctx:128000, ollama:'mistral-nemo', quality:6
-  },
-  {
-    id:'gemma3-12b', name:'Gemma 3 12B', family:'Gemma', params:12.0,
-    desc:'Strong mid-range Gemma 3 with vision. Noticeably smarter than 7-8B models.',
-    strengths:['chat','reasoning','coding','vision','creative'], ctx:128000, ollama:'gemma3:12b', quality:7
-  },
-  // ── Large (14-22B): Strong reasoning, good coding ──
-  {
-    id:'phi4', name:'Phi-4 14B', family:'Phi', params:14.0,
-    desc:'Microsoft\'s latest. Strong reasoning and math that punches above its weight.',
-    strengths:['reasoning','math','coding','chat'], ctx:16384, ollama:'phi4', quality:7
-  },
-  {
-    id:'qwen25-14b', name:'Qwen 2.5 14B', family:'Qwen', params:14.8,
-    desc:'Sweet spot of quality and efficiency. Strong across most tasks.',
-    strengths:['chat','coding','reasoning','multilingual'], ctx:32768, ollama:'qwen2.5:14b', quality:7
-  },
-  {
-    id:'qwen3-14b', name:'Qwen 3 14B', family:'Qwen', params:14.0,
-    desc:'Mid-range Qwen 3 with hybrid thinking modes for flexible reasoning.',
-    strengths:['chat','coding','reasoning','math','multilingual'], ctx:128000, ollama:'qwen3:14b', quality:7
+    id:'phi4-14b', name:'Phi-4 14B', family:'Phi', params:14.0,
+    desc:'Microsoft\'s reasoning/math specialist that punches above its size. Great for data analysis.',
+    strengths:['reasoning','math','coding','chat'], ctx:16384, ollama:'phi4:14b', quality:7
   },
   {
     id:'deepseek-r1-14b', name:'DeepSeek-R1 14B', family:'DeepSeek', params:14.8,
-    desc:'Distilled reasoning model (Qwen-based). Good chain-of-thought reasoning.',
+    desc:'Distilled reasoning (Qwen base). Solid chain-of-thought for math and logic.',
     strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:14b', quality:7
   },
+
+  // ── Large (22-35B): the 24 GB sweet spot ──
   {
-    id:'starcoder2-15b', name:'StarCoder2 15B', family:'StarCoder', params:15.5,
-    desc:'Dedicated code model trained on The Stack v2. Good for code completion.',
-    strengths:['coding'], ctx:16384, ollama:'starcoder2:15b', quality:6
+    id:'qwen36-27b', name:'Qwen 3.6 27B', family:'Qwen', params:27.0,
+    desc:'Best overall dense model for 24 GB — strong coding + general + agentic, multimodal, 256K context.',
+    strengths:['chat','coding','reasoning','math','multilingual','vision'], ctx:262144, ollama:'qwen3.6:27b', quality:8
   },
   {
-    id:'codestral', name:'Codestral 22B', family:'Mistral', params:22.2,
-    desc:'Mistral\'s dedicated coding model. Supports 80+ programming languages.',
-    strengths:['coding'], ctx:32768, ollama:'codestral', quality:7
+    id:'qwen3-coder-30b', name:'Qwen 3 Coder 30B', family:'Qwen', params:30.0,
+    desc:'Best local agentic coder. MoE (~3.3B active) so it\'s fast; repo-scale edits + tool use, 256K context.',
+    strengths:['coding','reasoning'], ctx:262144, ollama:'qwen3-coder:30b', quality:8, moe:true, activeParams:3.3
   },
   {
-    id:'mistral-small', name:'Mistral Small 22B', family:'Mistral', params:22.2,
-    desc:'Good mid-range model. Solid reasoning and multilingual support.',
-    strengths:['chat','reasoning','coding','multilingual'], ctx:32768, ollama:'mistral-small', quality:7
-  },
-  // ── XL (27-35B): Very capable, approaching top-tier ──
-  {
-    id:'gemma2-27b', name:'Gemma 2 27B', family:'Gemma', params:27.2,
-    desc:'Google\'s largest Gemma 2. Strong quality across tasks.',
-    strengths:['chat','reasoning','coding'], ctx:8192, ollama:'gemma2:27b', quality:7
+    id:'glm-47-flash', name:'GLM-4.7-Flash 30B', family:'GLM', params:30.0,
+    desc:'Strongest 30B-class coding/agentic MoE (~3B active). Lightweight to run, 198K context, MIT-licensed.',
+    strengths:['coding','reasoning','chat'], ctx:202752, ollama:'glm-4.7-flash', quality:8, moe:true, activeParams:3.0
   },
   {
-    id:'gemma3-27b', name:'Gemma 3 27B', family:'Gemma', params:27.0,
-    desc:'Google\'s flagship open model. Very capable with vision support.',
-    strengths:['chat','reasoning','coding','vision','creative','multilingual'], ctx:128000, ollama:'gemma3:27b', quality:8
+    id:'gemma4-31b', name:'Gemma 4 31B', family:'Gemma', params:30.7,
+    desc:'Google\'s flagship dense Gemma. Very capable general + vision model.',
+    strengths:['chat','reasoning','coding','vision','creative','multilingual'], ctx:128000, ollama:'gemma4:31b', quality:8
   },
   {
-    id:'qwen3-30b-moe', name:'Qwen 3 30B-A3B', family:'Qwen', params:30.0,
-    desc:'MoE with only 3B active params. Clever efficiency trade-off — fast but less smart than dense 30B.',
-    strengths:['chat','coding','reasoning','fast','multilingual'], ctx:128000, ollama:'qwen3:30b-a3b',
-    quality:6, moe:true, activeParams:3.3
+    id:'devstral-24b', name:'Devstral Small 24B', family:'Mistral', params:24.0,
+    desc:'Agentic software-engineering model (Mistral × All Hands). Codebase navigation + multi-file edits.',
+    strengths:['coding','reasoning'], ctx:128000, ollama:'devstral:24b', quality:7
   },
   {
-    id:'qwen3-32b', name:'Qwen 3 32B', family:'Qwen', params:32.8,
-    desc:'State-of-the-art 32B with hybrid thinking. One of the smartest models at this size.',
-    strengths:['chat','coding','reasoning','math','multilingual','creative'], ctx:128000, ollama:'qwen3:32b', quality:8
+    id:'codestral-22b', name:'Codestral 22B', family:'Mistral', params:22.2,
+    desc:'Mistral\'s code-completion / fill-in-the-middle specialist across 80+ languages.',
+    strengths:['coding'], ctx:32768, ollama:'codestral:22b', quality:7
   },
   {
-    id:'qwen25-32b', name:'Qwen 2.5 32B', family:'Qwen', params:32.8,
-    desc:'Powerhouse model with strong coding, reasoning, and multilingual ability.',
-    strengths:['chat','coding','reasoning','multilingual','creative'], ctx:32768, ollama:'qwen2.5:32b', quality:8
-  },
-  {
-    id:'qwen25-coder-32b', name:'Qwen 2.5 Coder 32B', family:'Qwen', params:32.8,
-    desc:'One of the best open-source coding models. Excellent for programming tasks.',
-    strengths:['coding'], ctx:32768, ollama:'qwen2.5-coder:32b', quality:8
-  },
-  {
-    id:'qwq-32b', name:'QwQ 32B', family:'Qwen', params:32.8,
-    desc:'Reasoning-specialized model with chain-of-thought. Like o1 but local.',
-    strengths:['reasoning','math','coding'], ctx:32768, ollama:'qwq', quality:8
+    id:'magistral-24b', name:'Magistral Small 24B', family:'Mistral', params:24.0,
+    desc:'Mistral\'s efficient reasoning model with extended chain-of-thought, multilingual.',
+    strengths:['reasoning','math','multilingual'], ctx:40960, ollama:'magistral:24b', quality:7
   },
   {
     id:'deepseek-r1-32b', name:'DeepSeek-R1 32B', family:'DeepSeek', params:32.8,
-    desc:'Distilled reasoning model. Strong math and logical reasoning.',
+    desc:'Distilled reasoning at 32B. Strong math and logical reasoning.',
     strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:32b', quality:8
   },
+
+  // ── XL (70B+): workstations / 64 GB+ unified memory ──
   {
-    id:'yi-34b', name:'Yi 1.5 34B', family:'Yi', params:34.4,
-    desc:'01.AI\'s capable model with strong multilingual and reasoning ability.',
-    strengths:['chat','reasoning','multilingual'], ctx:4096, ollama:'yi:34b', quality:7
+    id:'gpt-oss-120b', name:'gpt-oss 120B', family:'OpenAI', params:117.0,
+    desc:'OpenAI\'s larger open MoE (~5B active), native MXFP4 (~65 GB). High-end reasoning/agentic on one 80 GB GPU or a 64 GB+ Mac.',
+    strengths:['reasoning','coding','chat'], ctx:128000, ollama:'gpt-oss:120b', quality:9, moe:true, activeParams:5.1, mxfp4:true
   },
-  {
-    id:'command-r', name:'Command R 35B', family:'Cohere', params:35.0,
-    desc:'Optimized for RAG and tool use. Good for retrieval-augmented generation.',
-    strengths:['chat','rag','multilingual'], ctx:128000, ollama:'command-r', quality:7
-  },
-  {
-    id:'mixtral-8x7b', name:'Mixtral 8x7B', family:'Mistral', params:46.7,
-    desc:'Mixture-of-experts with 12.9B active params. Needs lots of RAM but runs fast.',
-    strengths:['chat','coding','reasoning','multilingual'], ctx:32768, ollama:'mixtral',
-    quality:7, moe:true, activeParams:12.9
-  },
-  // ── Flagship (70B+): Top-tier intelligence, near commercial AI ──
   {
     id:'llama33-70b', name:'Llama 3.3 70B', family:'Llama', params:70.6,
-    desc:'Meta\'s flagship. Near GPT-4 quality across all tasks — the gold standard for local AI.',
-    strengths:['chat','coding','reasoning','creative','multilingual','math'], ctx:128000,
-    ollama:'llama3.3:70b', quality:9
-  },
-  {
-    id:'qwen25-72b', name:'Qwen 2.5 72B', family:'Qwen', params:72.7,
-    desc:'Alibaba\'s top-tier model. Exceptional across coding, reasoning, and multilingual.',
-    strengths:['chat','coding','reasoning','multilingual','math','creative'], ctx:32768,
-    ollama:'qwen2.5:72b', quality:9
+    desc:'Meta\'s dense 70B — the go-to local heavyweight. ≈Llama 3.1 405B quality across tasks.',
+    strengths:['chat','coding','reasoning','creative','multilingual','math'], ctx:128000, ollama:'llama3.3:70b', quality:9
   },
   {
     id:'deepseek-r1-70b', name:'DeepSeek-R1 70B', family:'DeepSeek', params:70.6,
-    desc:'Full-size distilled reasoning model. Powerful chain-of-thought at 70B scale.',
+    desc:'Full-size distilled reasoning (Llama base). Powerful chain-of-thought at 70B.',
     strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:70b', quality:9
   },
   {
-    id:'command-r-plus', name:'Command R+ 104B', family:'Cohere', params:104,
-    desc:'Cohere\'s largest open model. Great for RAG, multilingual, and enterprise.',
-    strengths:['chat','rag','reasoning','multilingual'], ctx:128000,
-    ollama:'command-r-plus', quality:8
+    id:'qwen35-122b', name:'Qwen 3.5 122B', family:'Qwen', params:122.0,
+    desc:'Frontier-adjacent MoE (~10B active) — runs ~81 GB at Q4. Top open general + coding + tool use.',
+    strengths:['chat','coding','reasoning','math','multilingual','vision'], ctx:262144, ollama:'qwen3.5:122b', quality:9, moe:true, activeParams:10
+  },
+
+  // ── Frontier (server-class): listed for reference — need a workstation/server ──
+  {
+    id:'qwen3-coder-480b', name:'Qwen 3 Coder 480B', family:'Qwen', params:480.0,
+    desc:'Frontier agentic coder, MoE (~35B active, ~290 GB). Among the best open coding models — server-class.',
+    strengths:['coding','reasoning'], ctx:262144, ollama:'qwen3-coder:480b', quality:10, moe:true, activeParams:35
   },
   {
-    id:'mixtral-8x22b', name:'Mixtral 8x22B', family:'Mistral', params:141,
-    desc:'Large MoE with 39B active params. Very capable across all tasks.',
-    strengths:['chat','coding','reasoning','multilingual'], ctx:65536,
-    ollama:'mixtral:8x22b', quality:8, moe:true, activeParams:39
-  },
-  // ── Frontier (400B+): Best open models, rivals top commercial AI ──
-  {
-    id:'llama31-405b', name:'Llama 3.1 405B', family:'Llama', params:405,
-    desc:'The largest open-weight dense model. Frontier-class, rivals GPT-4 and Claude.',
-    strengths:['chat','coding','reasoning','creative','multilingual','math'], ctx:128000,
-    ollama:'llama3.1:405b', quality:10
-  },
-  {
-    id:'deepseek-v3', name:'DeepSeek-V3 671B', family:'DeepSeek', params:671,
-    desc:'Massive MoE with 37B active params. Frontier-level, rivals the best commercial AI.',
-    strengths:['chat','coding','reasoning','math','multilingual'], ctx:128000,
-    ollama:'', quality:10, moe:true, activeParams:37
-  },
-  {
-    id:'deepseek-r1', name:'DeepSeek-R1 671B', family:'DeepSeek', params:671,
-    desc:'Full reasoning model. Among the best AI available for complex reasoning tasks.',
-    strengths:['reasoning','math','coding'], ctx:128000,
-    ollama:'deepseek-r1:671b', quality:10, moe:true, activeParams:37
+    id:'deepseek-r1-671b', name:'DeepSeek-R1 671B', family:'DeepSeek', params:671.0,
+    desc:'Full reasoning model, MoE (~37B active). Among the best open AI for complex reasoning — server-class.',
+    strengths:['reasoning','math','coding'], ctx:128000, ollama:'deepseek-r1:671b', quality:10, moe:true, activeParams:37
   },
 ];
 
@@ -1182,10 +1181,16 @@ const MODELS = [
 // ═══════════════════════════════════════════════════════════
 const ENGINES = [
   {
-    name:'Ollama', emoji:'🦙', desc:'The easiest way to get started. One command to install, one command to run any model.',
+    name:'Ollama', emoji:'🦙', desc:'The easiest way to get started. One command to install, one command to run any model. Defaults to the Q4_K_M quant.',
     platforms:'macOS, Linux, Windows',
     install:'curl -fsSL https://ollama.com/install.sh | sh',
     url:'ollama.com', badge:'Easiest'
+  },
+  {
+    name:'llama.cpp', emoji:'⚙️', desc:'The engine Ollama itself runs under the hood. Use llama-server directly for max speed and full control over the exact quant, context length and KV cache — pull any GGUF with -hf user/repo:QUANT.',
+    platforms:'macOS, Linux, Windows',
+    install:'brew install llama.cpp   # or: winget install llama.cpp',
+    url:'github.com/ggml-org/llama.cpp', badge:'Power user'
   },
   {
     name:'LM Studio', emoji:'🖥️', desc:'Beautiful desktop app. Browse, download, and chat with models — no terminal needed.',
@@ -1291,7 +1296,10 @@ function getModelFileSize(params, quantKey) {
 }
 
 function getMinRam(fileSize) {
-  return fileSize + 2; // model + overhead
+  // weights + runtime overhead (KV cache + compute context + driver), which grows with model size.
+  // ~12.5% of the weight size (min 1.5 GB) tracks measured llama.cpp footprints at a normal
+  // context window (8B Q4 ≈ 6.4 GB, 27B ≈ 18 GB, 70B ≈ 47 GB). Long contexts need more.
+  return fileSize + Math.max(1.5, fileSize * 0.125);
 }
 
 function estimateTokPerSec(fileSize, hw) {
@@ -1412,9 +1420,10 @@ function renderHardware(hw) {
     : (hw.gpuDetected ? 'Unknown model' : 'WebGL blocked or unavailable'));
   const vramWarn = !hw.gpu ? 'Set your chip / GPU in Manual Override ↓' : '';
 
-  const ramVal = hw.ramDetected ? `${hw.ram} GB` : 'Unknown';
-  const ramWarn = (!hw.ramDetected || hw.ram <= 8) ?
-    'Browser caps at 8 GB — enter actual RAM in Manual Override' : '';
+  const ramReliable = hw.ramSource === 'user';
+  const ramVal = ramReliable ? `${hw.ram} GB ✓` : (hw.ramDetected ? `${hw.ram} GB` : 'Unknown');
+  const ramWarn = (!ramReliable && (!hw.ramDetected || hw.ram <= 8)) ?
+    '⚠️ Set your real RAM below — every pick depends on it' : '';
 
   grid.innerHTML = `
     <div class="hw-card">
@@ -1437,7 +1446,7 @@ function renderHardware(hw) {
       <div class="hw-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg></div>
       <div class="hw-label">Memory</div>
       <div class="hw-value">${ramVal}</div>
-      <div class="hw-detail">${hw.ramDetected ? 'Approximate (browser-reported)' : 'Not available in this browser'}</div>
+      <div class="hw-detail">${ramReliable ? 'Confirmed by you' : (hw.ramDetected ? 'Browser estimate (capped at 8 GB)' : 'Not available — set it below')}</div>
       ${ramWarn ? `<div class="hw-warn">${ramWarn}</div>` : ''}
     </div>
     <div class="hw-card">
@@ -1451,11 +1460,11 @@ function renderHardware(hw) {
 
   // RAM notice
   const notice = document.getElementById('ramNotice');
-  if (!hw.ramDetected || hw.ram <= 8) {
+  if (!ramReliable && (!hw.ramDetected || hw.ram <= 8)) {
     notice.style.display = 'flex';
     notice.innerHTML = `
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-      <span>Browser RAM detection is limited to 8 GB. For accurate recommendations, use <strong>Manual Override</strong> to enter your actual system RAM.</span>
+      <span><strong>Your RAM is the #1 input for accurate picks</strong>, but browsers can't read it (it's capped at 8 GB). Open <strong>Manual Override</strong> below to set it — there's a one-line command to find your exact RAM.</span>
     `;
   } else {
     notice.style.display = 'none';
@@ -1540,7 +1549,7 @@ function renderTopPicks(results) {
     const r = p.pick;
     const m = r.model;
     const bq = r.bestQuant;
-    const effectiveQuality = bq ? m.quality * QUANTS[bq.key].quality : m.quality * 0.87;
+    const effectiveQuality = bq ? m.quality * QUANTS[bq.key].quality : m.quality * 0.94;
     const iqScore = Math.round(effectiveQuality * 10) / 10;
     const speedLabel = r.bestTokSec >= 60 ? 'Instant'
       : r.bestTokSec >= 30 ? 'Very fast'
@@ -1686,7 +1695,7 @@ function renderModelCard(r) {
   let intelligenceHtml = '';
 
   // Intelligence rating — effective quality = base quality × quantization retention
-  const effectiveQuality = bq ? m.quality * QUANTS[bq.key].quality : m.quality * 0.87;
+  const effectiveQuality = bq ? m.quality * QUANTS[bq.key].quality : m.quality * 0.94;
   const iqPct = (effectiveQuality / 10) * 100;
   // Score out of 10, rounded to 1 decimal
   const iqScore = Math.round(effectiveQuality * 10) / 10;
@@ -1737,17 +1746,24 @@ function renderModelCard(r) {
       </div>`;
 
     if (m.ollama) {
+      const q = bq ? bq.key : 'Q4_K_M';
       const cmd = `ollama run ${m.ollama}`;
       cmdHtml = `
         <div class="model-cmd">
           <code>${cmd}</code>
           <button class="copy-btn" data-cmd="${cmd}" title="Copy command">${svgCopy}</button>
         </div>`;
+      if (m.mxfp4) {
+        cmdHtml += `<div class="cmd-note">Ships natively in MXFP4 (~4.25-bit) — this tag is already the optimized quant.</div>`;
+      } else if (q !== 'Q4_K_M') {
+        cmdHtml += `<div class="cmd-note">⚠️ That tag downloads <strong>Q4_K_M</strong>, which won't fit your RAM. Best fit here is <strong>${q}</strong> — pull that quant instead: <code>ollama run hf.co/&lt;gguf-repo&gt;:${q}</code> (bartowski / unsloth) or <code>llama-server -hf &lt;gguf-repo&gt;:${q}</code>. See ↓.</div>`;
+      }
     }
   } else {
+    const smallestQ = QUANT_ORDER[QUANT_ORDER.length - 1];
     statsHtml = `<div class="model-stats">
-      <div><div class="stat-label">Smallest</div><div class="stat-value">Q3: ${getModelFileSize(m.params,'Q3_K_M').toFixed(0)} GB</div></div>
-      <div><div class="stat-label">Min RAM</div><div class="stat-value">${getMinRam(getModelFileSize(m.params,'Q3_K_M')).toFixed(0)} GB</div></div>
+      <div><div class="stat-label">Smallest</div><div class="stat-value">${smallestQ}: ${getModelFileSize(m.params,smallestQ).toFixed(0)} GB</div></div>
+      <div><div class="stat-label">Min RAM</div><div class="stat-value">${getMinRam(getModelFileSize(m.params,smallestQ)).toFixed(0)} GB</div></div>
       <div><div class="stat-label">Status</div><div class="stat-value" style="color:var(--red)">Too large</div></div>
     </div>`;
   }
@@ -1759,7 +1775,7 @@ function renderModelCard(r) {
     const fitClass = q.fits === 'yes' ? 'fit-yes' : q.fits === 'tight' ? 'fit-tight' : 'fit-no';
     const fitLabel = q.fits === 'yes' ? 'Fits' : q.fits === 'tight' ? 'Tight' : 'No';
     quantRows += `<tr class="${isBest ? 'recommended' : ''}">
-      <td>${q.key}${isBest ? ' *' : ''}</td>
+      <td title="${QUANTS[q.key].note || ''}">${q.key}${isBest ? ' *' : ''}</td>
       <td>${q.fileSize < 1 ? q.fileSize.toFixed(2) : q.fileSize.toFixed(1)} GB</td>
       <td>${q.minRam.toFixed(0)} GB</td>
       <td>${Math.round(QUANTS[q.key].quality * 100)}%</td>
@@ -1768,8 +1784,10 @@ function renderModelCard(r) {
     </tr>`;
   }
 
-  const ctxLabel = m.ctx >= 128000 ? '128K' : m.ctx >= 65536 ? '64K' : m.ctx >= 32768 ? '32K' :
-    m.ctx >= 16384 ? '16K' : m.ctx >= 8192 ? '8K' : (m.ctx/1024).toFixed(0) + 'K';
+  const ctxLabel = m.ctx >= 1000000 ? (m.ctx/1048576).toFixed(0) + 'M'
+    : m.ctx >= 200000 ? '256K' : m.ctx >= 190000 ? '198K' : m.ctx >= 120000 ? '128K'
+    : m.ctx >= 60000 ? '64K' : m.ctx >= 40000 ? '40K' : m.ctx >= 32000 ? '32K'
+    : m.ctx >= 16000 ? '16K' : m.ctx >= 8000 ? '8K' : (m.ctx/1024).toFixed(0) + 'K';
 
   return `
     <div class="model-card">
@@ -1819,18 +1837,20 @@ function renderEngines() {
 function renderInfo() {
   const grid = document.getElementById('infoGrid');
   const quantGuideRows = [
-    { name:'FP16', pct:100, desc:'Full precision — maximum quality' },
-    { name:'Q8_0', pct:50, desc:'Near-lossless, half the size' },
-    { name:'Q6_K', pct:41, desc:'Great quality, significantly smaller' },
-    { name:'Q5_K_M', pct:34, desc:'Good balance of quality and size' },
-    { name:'Q4_K_M', pct:28, desc:'Recommended default — best value' },
-    { name:'Q3_K_M', pct:22, desc:'Noticeable quality loss, last resort' },
+    { name:'Q8_0', pct:53, desc:'Effectively lossless — rarely worth the size' },
+    { name:'Q6_K', pct:41, desc:'Near-lossless; use if RAM is free' },
+    { name:'Q5_K_M', pct:36, desc:'A touch better than Q4, a bit bigger' },
+    { name:'Q4_K_M', pct:30, desc:'★ Sweet spot — the Ollama default' },
+    { name:'IQ4_XS', pct:27, desc:'≈Q4 quality, ~10% smaller (i-quant)' },
+    { name:'Q3_K_M', pct:25, desc:'Usable, some quality loss' },
+    { name:'IQ3_XXS', pct:20, desc:'Squeeze a bigger model in (i-quant)' },
+    { name:'IQ2_M', pct:17, desc:'Last resort — big model, tiny RAM' },
   ];
 
   grid.innerHTML = `
     <div class="info-card">
       <h3>What is Quantization?</h3>
-      <p>Quantization reduces model precision from 16-bit floats to fewer bits, dramatically shrinking file size and RAM requirements. A 7B model at FP16 needs 14 GB, but at Q4_K_M only needs ~5 GB — with minimal quality loss.</p>
+      <p>Quantization stores each weight in fewer bits, slashing file size and RAM with little quality loss. A 7B at FP16 needs ~14 GB; at Q4_K_M (the Ollama default) only ~4.5 GB. <strong>Q4_K_M is the sweet spot.</strong> The key trick: a lower quant lets a <em>bigger</em> model fit your RAM — and a bigger model at IQ3/IQ4 usually out-thinks a smaller one at Q6. The picks above already weigh this against your memory.</p>
       <div class="quant-guide">
         ${quantGuideRows.map(q => `
           <div class="qg-row">
@@ -1841,6 +1861,9 @@ function renderInfo() {
           </div>
         `).join('')}
       </div>
+      <p style="margin-top:14px;font-size:0.82rem;color:var(--text-secondary)">Pull any quant — not just the Q4_K_M default — straight from Hugging Face (look for <strong>bartowski</strong> or <strong>unsloth</strong> GGUFs):</p>
+      <div class="model-cmd" style="margin-top:6px"><code>ollama run hf.co/&lt;user&gt;/&lt;repo&gt;:IQ4_XS</code></div>
+      <div class="model-cmd" style="margin-top:6px"><code>llama-server -hf &lt;user&gt;/&lt;repo&gt;:IQ4_XS -c 8192 -ngl 99 -fa on</code></div>
     </div>
     <div class="info-card">
       <h3>Hardware Tips</h3>
@@ -1865,8 +1888,8 @@ function renderInfo() {
     <div class="info-card">
       <h3>How Detection Works</h3>
       <ul>
-        <li><strong>GPU:</strong> Detected via WebGL renderer string. May be blocked or masked in some browsers (especially Firefox).</li>
-        <li><strong>RAM:</strong> Uses navigator.deviceMemory API, which is capped at 8 GB for privacy. Manual override recommended.</li>
+        <li><strong>GPU:</strong> Detected via the WebGL renderer string. Firefox masks it and Safari reports only "Apple GPU" — if so, pick your chip / card in Manual Override.</li>
+        <li><strong>RAM:</strong> Read via <code>navigator.deviceMemory</code> — Chromium-only (Chrome/Edge; Safari &amp; Firefox don't support it) and deliberately capped at 8 GB for privacy. No web API exposes true installed RAM, so set yours in <strong>Manual Override</strong> — we remember it on this device.</li>
         <li><strong>CPU:</strong> Reports logical cores via navigator.hardwareConcurrency.</li>
         <li><strong>Speed estimates</strong> are based on memory bandwidth / model size. Real performance varies with CPU, thermals, and other factors.</li>
         <li><strong>All detection runs locally</strong> in your browser. No data is sent to any server.</li>
@@ -1907,15 +1930,18 @@ function setupOverride(hw) {
   document.getElementById('ovPlatform').value = hw.platform || 'macos';
 }
 
-function applyOverride() {
+function applyOverride(opts) {
+  const silent = !!(opts && opts.silent);
   const gpuName = document.getElementById('ovGpu').value;
-  const ram = parseInt(document.getElementById('ovRam').value) || 16;
+  let ram = parseInt(document.getElementById('ovRam').value);
+  if (!ram || ram < 1) ram = 16;
+  ram = Math.min(ram, 2048);
   const cores = parseInt(document.getElementById('ovCores').value) || 8;
   const platform = document.getElementById('ovPlatform').value;
 
   const hw = {
     gpu: null, gpuRenderer: '', gpuVendor: '', gpuDetected: !!gpuName,
-    ram, ramDetected: true, cores, coresDetected: true, platform,
+    ram, ramDetected: true, ramSource: 'user', cores, coresDetected: true, platform,
     isAppleSilicon: false, isUnifiedMemory: false,
     availableMemory: 8, gpuBandwidth: 0, gpuVram: 0,
   };
@@ -1941,13 +1967,49 @@ function applyOverride() {
   }
 
   currentHw = hw;
+  try { localStorage.setItem('llmguide.hw', JSON.stringify({ gpu: gpuName, ram, cores, platform })); } catch(e) {}
   renderHardware(hw);
   currentResults = generateRecommendations(hw);
   renderTopPicks(currentResults);
   renderRecommendations(currentResults);
   renderAgentStack();
   renderLeaderboard();
-  showToast('Hardware updated — recommendations refreshed');
+  if (!silent) showToast('Hardware saved ✓ — recommendations refreshed');
+}
+
+// One-liners to read TRUE installed RAM (browsers can't — deviceMemory is Chromium-only & capped at 8 GB).
+const RAM_CMDS = {
+  macos:   'echo "$(($(sysctl -n hw.memsize)/1073741824)) GB"',
+  linux:   "free -g | awk '/^Mem:/{print $2\" GB\"}'",
+  windows: 'powershell -c "[math]::round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB)"',
+};
+function updateRamHelper() {
+  const el = document.getElementById('ramHelper');
+  if (!el) return;
+  const plat = (document.getElementById('ovPlatform').value) || 'macos';
+  const cmd = RAM_CMDS[plat] || RAM_CMDS.macos;
+  const where = plat === 'windows' ? 'PowerShell' : 'a terminal';
+  const cmdAttr = cmd.replace(/"/g, '&quot;');
+  el.innerHTML = `
+    <div class="rh-head">🎯 Your RAM is the single most important input — every recommendation below depends on it. Browsers can't read it (capped at 8 GB), so set it once and we'll remember it on this device.</div>
+    <div>
+      <span class="rh-label">Not sure how much you have? Paste this in ${where} to print it, then type it above:</span>
+      <div class="rh-cmd"><code>${cmd}</code><button class="copy-btn" data-cmd="${cmdAttr}" title="Copy" onclick="copyCmd(this)">${svgCopy}</button></div>
+    </div>`;
+}
+// Restore a previously-confirmed machine so returning visitors never re-enter RAM.
+function restoreSavedHw() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('llmguide.hw') || 'null'); } catch(e) { s = null; }
+  if (!s) return false;
+  if (s.gpu != null) document.getElementById('ovGpu').value = s.gpu;
+  if (s.ram != null) document.getElementById('ovRam').value = s.ram;
+  if (s.cores != null) document.getElementById('ovCores').value = s.cores;
+  if (s.platform) document.getElementById('ovPlatform').value = s.platform;
+  updateRamHelper();
+  applyOverride({ silent: true });
+  showToast('Loaded your saved hardware ⚙️');
+  return true;
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2068,9 +2130,17 @@ function pickModelForTask(task){
   return base.slice().sort((a,b)=> score(b) - score(a) || b.bestTokSec - a.bestTokSec)[0] || null;
 }
 function pickRuntime(){
-  if (currentHw.platform==='macos') return { name:'Ollama', install:'brew install ollama && ollama serve', extra:'On Apple Silicon, MLX (mlx_lm.server) decodes ~20–30% faster if you want it.' };
-  if (currentHw.platform==='linux') return { name:'Ollama', install:'curl -fsSL https://ollama.com/install.sh | sh\nollama serve', extra:'' };
-  return { name:'Ollama', install:'# install from ollama.com, then:\nollama serve', extra:'LM Studio is a no-terminal alternative.' };
+  const mac = currentHw.platform==='macos', linux = currentHw.platform==='linux';
+  const base = mac
+    ? { name:'Ollama', install:'brew install ollama && ollama serve', extra:'Metal works out of the box.' }
+    : linux
+    ? { name:'Ollama', install:'curl -fsSL https://ollama.com/install.sh | sh\nollama serve', extra:'' }
+    : { name:'Ollama', install:'# install from ollama.com, then:\nollama serve', extra:'LM Studio is a no-terminal alternative.' };
+  // Power-user path: the same llama.cpp engine Ollama runs, but you pick the exact quant + context.
+  base.power = mac
+    ? '⚙️ Power user: brew install llama.cpp, then llama-server -hf &lt;gguf-repo&gt;:&lt;QUANT&gt; -c 8192 -ngl 99 -fa on — ~30–100% faster on Apple Silicon (MLX via mlx_lm.server is faster still), with full quant control.'
+    : '⚙️ Power user: install llama.cpp, then llama-server -hf &lt;gguf-repo&gt;:&lt;QUANT&gt; -c 8192 -ngl 99 -fa on — faster, with full quant / KV-cache control.';
+  return base;
 }
 function rankHarnesses(task, modelRes){
   const params = modelRes ? modelRes.model.params : 0;
@@ -2144,6 +2214,7 @@ function renderAgentStack(){
           <div class="stack-name">${runtime.name}</div>
           <div class="stack-meta">Serves the model on an OpenAI-compatible API at <code>localhost:${OLLAMA_PORT}</code>.${runtime.extra?` ${runtime.extra}`:''}</div>
           <div class="stack-cmd"><code>${runtime.install}</code>${copyChip(runtime.install)}</div>
+          ${runtime.power?`<div class="stack-note">${runtime.power}</div>`:''}
         </div>
         <div class="stack-step">
           <div class="stack-kicker">③ Agent</div>
@@ -2204,29 +2275,46 @@ document.addEventListener('DOMContentLoaded', () => {
   currentHw = detectHardware();
   renderHardware(currentHw);
   setupOverride(currentHw);
+  updateRamHelper();
 
-  // If detection is incomplete (Safari/Firefox mask the GPU; deviceMemory is Chrome-only), open
-  // Manual Override pre-filled so the user confirms in one click instead of seeing blanks.
-  if (!currentHw.gpu || currentHw.appleUnknownChip || !currentHw.ramDetected) {
-    const op = document.getElementById('overridePanel'); if (op) op.classList.add('open');
+  // Returning visitor with a saved machine? Restore it (recommendations refresh inside).
+  const restored = restoreSavedHw();
+  if (!restored) {
+    // First visit: render detection. Since browsers can't read true RAM (and Safari/Firefox mask
+    // the GPU), open Manual Override pre-filled so the user confirms the all-important RAM value.
+    currentResults = generateRecommendations(currentHw);
+    renderTopPicks(currentResults);
+    renderRecommendations(currentResults);
+    if (!currentHw.gpu || currentHw.appleUnknownChip || !currentHw.ramDetected) {
+      const op = document.getElementById('overridePanel'); if (op) op.classList.add('open');
+    }
   }
-
-  // Generate recommendations
-  currentResults = generateRecommendations(currentHw);
-  renderTopPicks(currentResults);
-  renderRecommendations(currentResults);
 
   // Render static sections
   renderEngines();
   renderInfo();
+  const mc = document.getElementById('modelCountStat'); if (mc) mc.textContent = MODELS.length;
 
   // Override panel toggle
   document.getElementById('overrideBtn').addEventListener('click', () => {
     document.getElementById('overridePanel').classList.toggle('open');
   });
 
-  // Apply override
-  document.getElementById('applyOverride').addEventListener('click', applyOverride);
+  // Apply override + keep the RAM helper command in sync with the chosen platform
+  document.getElementById('applyOverride').addEventListener('click', () => applyOverride());
+  document.getElementById('ovPlatform').addEventListener('change', updateRamHelper);
+  document.getElementById('resetOverride').addEventListener('click', () => {
+    try { localStorage.removeItem('llmguide.hw'); } catch(e) {}
+    location.reload();
+  });
+
+  // Light / dark theme toggle (initial theme is set pre-paint by the inline <head> script)
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle) themeToggle.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('llmguide.theme', next); } catch(e) {}
+  });
 
   // Browse All toggle
   document.getElementById('browseAllBtn').addEventListener('click', () => {
