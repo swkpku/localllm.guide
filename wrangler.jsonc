@@ -1,0 +1,8 @@
+{
+  // Name MUST match the existing Worker in your Cloudflare dashboard (super-lake-2604),
+  // which already serves localllm.guide — otherwise the build deploys to the wrong Worker.
+  "name": "super-lake-2604",
+  "compatibility_date": "2026-06-07",
+  // Pure static site served from the repo root (no build step, no Worker script).
+  "assets": { "directory": "./" }
+}
