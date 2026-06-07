@@ -770,38 +770,30 @@
     </div>
     <div class="lb-table-wrap"><table class="lb-table" id="lbTable"></table></div>
     <p style="text-align:center;font-size:0.78rem;color:var(--text-muted);margin-top:12px">
-      Community-submitted &amp; open. <a href="#submit" class="lb-src">Add yours ↓</a>
+      Community-submitted &amp; open. <a href="#contribute" class="lb-src">Add yours ↓</a>
     </p>
   </section>
 
-  <!-- Share your result -->
-  <section class="lb-section" id="submit">
-    <div class="section-label">✍️ Share Your Result — help the next person</div>
+  <!-- Contribute a result (via pull request) -->
+  <section class="lb-section" id="contribute">
+    <div class="section-label">✍️ Add Your Result — by pull request</div>
     <div class="submit-card">
-      <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:18px">Ran a model + agent on your machine? Add a data point. We generate a JSON entry you drop into a <strong>GitHub pull request</strong> — fully open, no account-scraping.</p>
-      <div class="submit-grid">
-        <div class="field"><label>Machine</label><input id="sbMachine" placeholder="Apple M4 / 16GB"></div>
-        <div class="field"><label>RAM (GB)</label><input id="sbRam" type="number" min="2" max="1024"></div>
-        <div class="field"><label>GPU</label><input id="sbGpu" placeholder="Apple M4 / RTX 4090"></div>
-        <div class="field"><label>OS</label><select id="sbOs"><option value="macos">macOS</option><option value="windows">Windows</option><option value="linux">Linux</option></select></div>
-        <div class="field"><label>Runtime</label><select id="sbRuntime"><option>Ollama</option><option>llama.cpp</option><option>LM Studio</option><option>MLX</option><option>Jan</option></select></div>
-        <div class="field"><label>Model</label><input id="sbModel" placeholder="qwen3:8b"></div>
-        <div class="field"><label>Quant</label><select id="sbQuant"><option>Q4_K_M</option><option>Q5_K_M</option><option>Q6_K</option><option>Q8_0</option><option>IQ4_XS</option><option>Q3_K_M</option></select></div>
-        <div class="field"><label>Task</label><select id="sbTask"><option value="coding">Coding</option><option value="data">Data analysis</option><option value="research">Research</option><option value="general">General</option><option value="computer-use">Computer use</option></select></div>
-        <div class="field"><label>Agent</label><input id="sbHarness" placeholder="Aider"></div>
-        <div class="field"><label>Decode (tok/s)</label><input id="sbTps" type="number" step="0.1" min="0"></div>
-        <div class="field"><label>Success (1–5)</label><select id="sbSuccess"><option value="5">5 — nailed it</option><option value="4">4</option><option value="3" selected>3</option><option value="2">2</option><option value="1">1 — failed</option></select></div>
-        <div class="field"><label>Your handle</label><input id="sbBy" placeholder="yourname"></div>
-        <div class="field"><label>X post URL (optional)</label><input id="sbX" placeholder="https://x.com/..."></div>
-        <div class="field" style="grid-column:1/-1"><label>Notes</label><input id="sbNotes" placeholder="what worked, what broke, settings used..."></div>
-      </div>
+      <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:6px">The leaderboard is community-owned and fully open. Ran a model + agent on your machine? Add a data point by opening a <strong>pull request</strong> that appends one entry to <code style="color:var(--emerald)">data/reports.json</code>.</p>
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:16px">No form, no account-scraping — every result is reviewable in the open. CI checks the shape, a maintainer merges, and it appears here on the next deploy. Copy the template, fill in your numbers, paste it into the file on GitHub.</p>
+      <div class="submit-json show" style="margin-top:0"><pre id="tmplJson">{
+  "machine": { "label": "Apple M4 / 16GB", "chip": "Apple M4", "ram_gb": 16, "gpu": "Apple M4", "os": "macos" },
+  "runtime": { "name": "Ollama" },
+  "model":   { "id": "qwen3:8b", "quant": "Q4_K_M" },
+  "task":    "coding",
+  "harness": { "name": "Aider" },
+  "metrics": { "decode_tok_s": 12, "success": 4, "notes": "what worked / what broke" },
+  "source":  { "by": "yourhandle", "x_url": null, "date": "2026-06-07" }
+}</pre></div>
       <div class="submit-actions">
-        <button class="btn-primary" id="genReport">Generate result</button>
-        <button class="btn-ghost" id="copyJson" style="display:none">Copy JSON</button>
-        <a class="btn-ghost" id="openPR" href="#" target="_blank" rel="noopener" style="display:none">Open a pull request ↗</a>
-        <a class="btn-ghost" id="shareX" href="#" target="_blank" rel="noopener" style="display:none">Share on X ↗</a>
+        <a class="btn-primary" href="https://github.com/swkpku/localllm.guide/edit/main/data/reports.json" target="_blank" rel="noopener">Add your result on GitHub ↗</a>
+        <button class="btn-ghost" id="copyTemplate">Copy template</button>
+        <a class="btn-ghost" href="https://github.com/swkpku/localllm.guide/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">How it works ↗</a>
       </div>
-      <div class="submit-json" id="submitJson"><pre id="submitJsonText"></pre></div>
     </div>
   </section>
 
@@ -1252,6 +1244,18 @@ function detectHardware() {
     hw.ramDetected = true;
   }
 
+  // Fallback: Apple Silicon Macs whose browser masks the exact GPU. Safari reports "Apple GPU"
+  // and Firefox masks it entirely — and neither supports navigator.deviceMemory — so the WebGL
+  // match above misses. Recognise Apple Silicon anyway (chip unknown) and let the user confirm
+  // via Manual Override (auto-opened in init).
+  if (!hw.gpu && hw.platform === 'macos') {
+    const r = (hw.gpuRenderer + ' ' + hw.gpuVendor).toLowerCase();
+    if (r.includes('apple') || !hw.gpuDetected) {
+      hw.isAppleSilicon = true; hw.isUnifiedMemory = true; hw.appleUnknownChip = true;
+      hw.gpuBandwidth = 100; // conservative Apple Silicon baseline until the user picks the chip
+    }
+  }
+
   // Estimate available memory for models
   if (hw.isUnifiedMemory) {
     // Apple Silicon: use RAM minus OS overhead
@@ -1399,11 +1403,14 @@ let currentSort = 'recommended';
 
 function renderHardware(hw) {
   const grid = document.getElementById('hwGrid');
-  const gpuName = hw.gpu ? hw.gpu.name : (hw.gpuDetected ? hw.gpuRenderer.substring(0,40) : 'Not detected');
-  const gpuDetail = hw.gpu ?
-    (hw.gpu.unified ? 'Unified memory' : `${hw.gpu.vram} GB VRAM · ${hw.gpu.bw} GB/s`) :
-    (hw.gpuDetected ? 'Unknown model' : 'WebGL blocked or unavailable');
-  const vramWarn = !hw.gpu && hw.gpuDetected ? 'Use Manual Override for accurate results' : '';
+  const gpuName = hw.gpu ? hw.gpu.name
+    : (hw.appleUnknownChip ? 'Apple Silicon'
+    : (hw.gpuDetected ? hw.gpuRenderer.substring(0,40) : 'Not detected'));
+  const gpuDetail = hw.gpu
+    ? (hw.gpu.unified ? 'Unified memory' : `${hw.gpu.vram} GB VRAM · ${hw.gpu.bw} GB/s`)
+    : (hw.appleUnknownChip ? 'Browser hides the exact chip — pick it below'
+    : (hw.gpuDetected ? 'Unknown model' : 'WebGL blocked or unavailable'));
+  const vramWarn = !hw.gpu ? 'Set your chip / GPU in Manual Override ↓' : '';
 
   const ramVal = hw.ramDetected ? `${hw.ram} GB` : 'Unknown';
   const ramWarn = (!hw.ramDetected || hw.ram <= 8) ?
@@ -1886,7 +1893,8 @@ function setupOverride(hw) {
   for (const [brand, gpus] of Object.entries(brands)) {
     opts += `<optgroup label="${brand}">`;
     for (const g of gpus) {
-      const sel = hw.gpu && hw.gpu.name === g.name ? 'selected' : '';
+      const want = hw.gpu ? hw.gpu.name : (hw.appleUnknownChip ? 'Apple M4' : '');
+      const sel = want === g.name ? 'selected' : '';
       const info = g.unified ? `unified, ${g.bw} GB/s` : `${g.vram}GB, ${g.bw} GB/s`;
       opts += `<option value="${g.name}" ${sel}>${g.name} (${info})</option>`;
     }
@@ -1938,7 +1946,6 @@ function applyOverride() {
   renderTopPicks(currentResults);
   renderRecommendations(currentResults);
   renderAgentStack();
-  prefillSubmit();
   renderLeaderboard();
   showToast('Hardware updated — recommendations refreshed');
 }
@@ -2186,41 +2193,8 @@ async function loadReports(){
   renderLeaderboard(); renderAgentStack();
 }
 
-function prefillSubmit(){
-  const hw = currentHw; const set=(id,v)=>{const e=document.getElementById(id); if(e&&v!=null&&v!=='') e.value=v;};
-  set('sbMachine', hw.gpu? (hw.gpu.unified? hw.gpu.name+' / '+(hw.ram||'?')+'GB' : hw.gpu.name) : '');
-  set('sbRam', hw.ram||16);
-  set('sbGpu', hw.gpu? hw.gpu.name : (hw.gpuRenderer||''));
-  set('sbOs', hw.platform||'macos');
-  const top = pickModelForTask(currentTask); if(top) set('sbModel', top.model.ollama||top.model.id);
-  set('sbTask', currentTask);
-}
-function buildReport(){
-  const v=id=>{const e=document.getElementById(id); return e?e.value.trim():'';};
-  const num=id=>{const n=parseFloat(v(id)); return isNaN(n)?null:n;};
-  return {
-    machine:{ label:v('sbMachine')||null, chip:(currentHw.gpu&&currentHw.gpu.unified)?currentHw.gpu.name:null, ram_gb:num('sbRam'), gpu:v('sbGpu')||null, os:v('sbOs')||null },
-    runtime:{ name:v('sbRuntime')||'Ollama' },
-    model:{ id:v('sbModel'), quant:v('sbQuant')||'Q4_K_M' },
-    task:v('sbTask'),
-    harness:{ name:v('sbHarness') },
-    metrics:{ decode_tok_s:num('sbTps'), success:parseInt(v('sbSuccess'))||null, notes:v('sbNotes')||null },
-    source:{ by:v('sbBy')||null, x_url:v('sbX')||null, date:new Date().toISOString().slice(0,10) }
-  };
-}
-function onGenReport(){
-  const rep = buildReport();
-  if(!rep.model.id || !rep.harness.name || rep.metrics.decode_tok_s==null){ showToast('Add at least model, agent, and tok/s'); }
-  const json = JSON.stringify(rep, null, 2);
-  document.getElementById('submitJsonText').textContent = json;
-  document.getElementById('submitJson').classList.add('show');
-  ['copyJson','openPR','shareX'].forEach(id=>{const e=document.getElementById(id); if(e) e.style.display='inline-flex';});
-  document.getElementById('openPR').href = 'https://github.com/swkpku/localllm.guide/edit/main/data/reports.json';
-  const tps = rep.metrics.decode_tok_s!=null? rep.metrics.decode_tok_s+' tok/s':'';
-  const txt = `Running ${rep.model.id} (${rep.model.quant}) on ${rep.machine.label||rep.machine.gpu||'my machine'} for ${rep.task}${tps?' — '+tps:''}${rep.harness.name?' via '+rep.harness.name:''}. #localllm`;
-  document.getElementById('shareX').href = 'https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent('https://localllm.guide');
-  showToast('Result ready — copy it into a pull request');
-}
+// Crowdsource results are contributed via GitHub pull requests (no on-page form).
+// The "Add Your Result" section links to the data/reports.json editor + a copyable template.
 
 // ═══════════════════════════════════════════════════════════
 // INIT
@@ -2230,6 +2204,12 @@ document.addEventListener('DOMContentLoaded', () => {
   currentHw = detectHardware();
   renderHardware(currentHw);
   setupOverride(currentHw);
+
+  // If detection is incomplete (Safari/Firefox mask the GPU; deviceMemory is Chrome-only), open
+  // Manual Override pre-filled so the user confirms in one click instead of seeing blanks.
+  if (!currentHw.gpu || currentHw.appleUnknownChip || !currentHw.ramDetected) {
+    const op = document.getElementById('overridePanel'); if (op) op.classList.add('open');
+  }
 
   // Generate recommendations
   currentResults = generateRecommendations(currentHw);
@@ -2274,11 +2254,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── localllm.guide: agent-by-task + crowdsource ──
   renderAgentStack();
-  prefillSubmit();
   loadReports();
   document.querySelectorAll('.task-pill').forEach(p => p.addEventListener('click', () => {
     document.querySelectorAll('.task-pill').forEach(x => x.classList.remove('active'));
-    p.classList.add('active'); currentTask = p.dataset.task; renderAgentStack(); prefillSubmit();
+    p.classList.add('active'); currentTask = p.dataset.task; renderAgentStack();
   }));
   document.querySelectorAll('[data-lbtask]').forEach(p => p.addEventListener('click', () => {
     document.querySelectorAll('[data-lbtask]').forEach(x => x.classList.remove('active'));
@@ -2286,10 +2265,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
   const mineCb = document.getElementById('lbMineOnly');
   if (mineCb) mineCb.addEventListener('change', () => { lbMineOnly = mineCb.checked; renderLeaderboard(); });
-  const genBtn = document.getElementById('genReport');
-  if (genBtn) genBtn.addEventListener('click', onGenReport);
-  const copyJsonBtn = document.getElementById('copyJson');
-  if (copyJsonBtn) copyJsonBtn.addEventListener('click', () => navigator.clipboard.writeText(document.getElementById('submitJsonText').textContent).then(()=>showToast('JSON copied!')));
+  const copyTmpl = document.getElementById('copyTemplate');
+  if (copyTmpl) copyTmpl.addEventListener('click', () => navigator.clipboard.writeText(document.getElementById('tmplJson').textContent).then(()=>showToast('Template copied — paste it into your PR')));
 });
 </script>
 </body>

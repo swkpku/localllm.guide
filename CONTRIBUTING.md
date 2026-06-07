@@ -5,15 +5,16 @@ Two ways to help: **share a result** (most valuable) or **improve the site/data*
 ## Share a benchmark result
 
 This field is empirical — what actually runs well on a given machine is the whole question.
-If you've run a model + agent locally, add a data point:
+If you've run a model + agent locally, add a data point **via pull request**:
 
-1. Go to **[localllm.guide](https://localllm.guide)** → **Share Your Result**, fill the form, click
-   **Generate result**, and **Copy JSON**.
-2. Click **Open a pull request** (opens `data/reports.json` in the GitHub editor), paste your object
-   into the array, and submit the PR. (Or edit `data/reports.json` directly.)
-3. CI validates it. A maintainer merges, and it appears on the leaderboard after the next deploy.
+1. Open **[`data/reports.json`](https://github.com/swkpku/localllm.guide/edit/main/data/reports.json)** on
+   GitHub (the **Add your result on GitHub** button on the site links straight here).
+2. Append **one object** to the array, matching the shape below. On the site, the **Add Your Result**
+   section has a **Copy template** button to give you a starting point.
+3. Commit → open the PR. CI validates the shape; a maintainer merges; it appears on the leaderboard after
+   the next deploy.
 
-You don't have to use the form — any object matching the shape below works.
+Every result is reviewed in the open — that's the point. No on-page form, no scraping.
 
 ### Report shape
 
